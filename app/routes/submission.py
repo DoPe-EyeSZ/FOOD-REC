@@ -145,9 +145,10 @@ def user_submission():
         #For after user logs in
         if request.method == "GET":     
             curr_interactions = interact_data.fetch_user_interactions(connection, session["user_id"])
+            model_row = user_model_data.fetch_model_data(connection, session["user_id"])
             
             #Cold start with NO interactions
-            if len(curr_interactions) < 10:     
+            if len(curr_interactions) < 10 or model_row is None:     
                 flash("Help us personalize your suggestions by rating 30 restaurants.", "info")
                 
                 suggestions = reccomendation.get_recs(34.0961, -118.1058, 5, None, None, connection, session["user_id"], True)
@@ -163,7 +164,7 @@ def user_submission():
 
 
             #Retrain after 50 data sets
-            old_interaction_count = user_model_data.fetch_model_data(connection, session["user_id"])[4]
+            old_interaction_count = model_row[4]
             if (len(curr_interactions) - old_interaction_count) >= 50:       #50 or more new interactions
                 ml_model.train_save_model(connection, session.get("user_id"), coldstart=False, prod_mode=True)        
 
