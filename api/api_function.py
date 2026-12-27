@@ -165,15 +165,6 @@ def use_api(lat, lng, max_distance):
             },
             "travelMode": "DRIVE"
         },
-        "minRating": 0.0,
-
-        "priceLevels": [
-            "PRICE_LEVEL_FREE",
-            "PRICE_LEVEL_INEXPENSIVE",
-            "PRICE_LEVEL_MODERATE",
-            "PRICE_LEVEL_EXPENSIVE",
-            "PRICE_LEVEL_VERY_EXPENSIVE"
-        ] 
 
     }
 
