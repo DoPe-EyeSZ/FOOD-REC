@@ -3,6 +3,7 @@ from datetime import timedelta
 from dotenv import load_dotenv
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
+from flask_wtf.csrf import CSRFProtect
 import os
 
 limiter = Limiter(
@@ -10,6 +11,9 @@ limiter = Limiter(
     default_limits=["200 per day", "50 per hour"],
     storage_uri="memory://"
 )
+
+#Rejects any form post that does not carry the secret token from our own page
+csrf = CSRFProtect()
 
 
 def create_app():
@@ -21,8 +25,17 @@ def create_app():
     app.config["SESSION_PERMANENT"] = False
     app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(minutes=15)
 
-    #Initialize limiter
+    #Login cookie rules
+    app.config["SESSION_COOKIE_SECURE"] = True         #Only sent over HTTPS (run.py turns this off for local use)
+    app.config["SESSION_COOKIE_HTTPONLY"] = True       #Page scripts cannot read it
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"      #Not sent when another site posts a form to us
+
+    #The form token lasts as long as the login session instead of a fixed hour
+    app.config["WTF_CSRF_TIME_LIMIT"] = None
+
+    #Initialize limiter and form protection
     limiter.init_app(app)
+    csrf.init_app(app)
 
 
     from app.routes import register_blueprint

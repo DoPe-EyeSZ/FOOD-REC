@@ -1,6 +1,6 @@
 # Project Report
 
-Results, the December 2026 post-mortem and reliability fixes, and a running log of resume material.
+Results, the December 2026 post-mortem, reliability and security fixes, and a running log of resume material.
 
 **Stack:** Python 3.12, Flask, scikit-learn, PostgreSQL, Google Places API (New), Jinja2/JavaScript, gunicorn. Previously hosted on Render. _Planned: a new host and GitHub Actions; Docker is optional._
 
@@ -92,6 +92,57 @@ Each bug was reproduced on the original code first, then the same check was run 
 - **Why report a lower accuracy?** The higher one was measured with hints from the test data, so it would not hold up on new restaurants.
 - **What would you do next?** Turn these checks into automated tests.
 
+## Security fixes (Phase 2, 2026-12-28)
+
+**In one sentence:** the app trusted whatever the browser sent, so I made the server check who sent each request and whether the data makes sense.
+
+Each attack was tried on the old code first, then on the new code, using a temporary database and a fake Google response. All Phase 1 checks were run again and still pass. These are not saved as automated tests yet.
+
+| Attack or mistake | Before | After |
+|---|---|---|
+| Another site submits our forms | A rating was saved and an account could be deleted* | Rejected, nothing saved |
+| Editing a restaurant's name in the page | Renamed it for **every** user | Ignored |
+| Searching 5,000 miles, or latitude "nan" | Sent to Google | Rejected before calling Google |
+| Blank username or very short password | Account created | Clear message, no account |
+| Login cookie over plain HTTP | Allowed | HTTPS only on the live site |
+| Known vulnerabilities in our listed packages | 10 | 0 |
+
+*Deleting also needed the user's password.
+
+### 1. Form protection (CSRF)
+
+- **Problem:** browsers can attach your login cookie to a request even when another website started it. The app could not tell that apart from a real click.
+- **Fix:** every form now carries a secret token tied to the user's session. Another site cannot read it, so its requests are rejected. Flask-WTF handles this.
+- **Where:** `app/__init__.py`, plus one hidden field in each form
+
+### 2. Not trusting the browser
+
+- **Problem:** the rating form sent every restaurant detail back in hidden fields, and the app saved them. Hidden does not mean protected: anyone can edit them. Restaurants are shared, so one user could change what everyone sees.
+- **Fix:** the browser now sends only the restaurant's ID and the answer. The details come from the session cookie, which is **signed**, so any edit makes it invalid.
+- **Also:** search location, distance (1 to 30 miles), answers and signup details are checked on the server. The limits in the page are only for convenience.
+- **Two bugs this fixed:** refreshing the summary no longer saves the last rating twice, and refreshing the first restaurant no longer loses its price.
+- **Where:** `process_response`, `read_search_form` and `signup_problem` in `app/routes/submission.py`
+
+### 3. Safer login cookie
+
+- **`Secure`:** only sent over HTTPS. `run.py` turns this off because local development uses HTTP.
+- **`HttpOnly`:** scripts on the page cannot read it.
+- **`SameSite=Lax`:** not sent when another site posts a form to us. This backs up the form token.
+- **Also:** logging in clears anything left from a previous user.
+- **Where:** `app/__init__.py`, `run.py`
+
+### 4. Package upgrades
+
+- **Upgraded:** Flask, Werkzeug, requests, gunicorn and python-dotenv. The last one was found by a scan with `pip-audit`.
+- **Not upgraded:** scikit-learn. Saved user models may not load correctly in a different version, so that needs its own plan.
+
+### Likely interview questions
+
+- **What is CSRF?** Another site using your logged-in browser to send requests you did not intend.
+- **Why check on the server if the page already checks?** Anyone can skip the page and send a request directly.
+- **What does a signed cookie do?** The user can read it but cannot change it without the server noticing.
+- **What was the worst problem?** One user could change shared restaurant data for everyone.
+
 ## Model results
 
 Measured on the 648 ratings in `instance/test_data_backup.db`, all from one test user.
@@ -130,6 +181,9 @@ Updated at the end of every phase. An entry is **Ready** only when the work is f
 
 **Reliability (Phase 1)**
 - Made failures safe across the Google Places API and PostgreSQL by adding timeouts, clear error handling and all-or-nothing transactions, fixing a bug that reported a failed account deletion as successful.
+
+**Security (Phase 2)**
+- Closed a flaw that let any user alter shared restaurant data, added CSRF protection and server-side validation, and removed all 10 known vulnerabilities in the listed dependencies.
 
 ### Waiting on work
 

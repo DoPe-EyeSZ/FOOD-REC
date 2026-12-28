@@ -22,11 +22,12 @@
     </div>
 
     <form action="{{ url_for('submission.user_submission') }}" method="POST" id="locationForm" class="signup-form location-form-hidden">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="lat" id="lat">
         <input type="hidden" name="lng" id="lng">
         
         <p class="form-label"><strong>Maximum Distance (miles):</strong></p>
-        <input type="number" name="max_distance" placeholder="Enter distance (up to 30 miles)" max="30" required class="form-input">
+        <input type="number" name="max_distance" placeholder="Enter distance (up to 30 miles)" min="1" max="30" required class="form-input">
         
         <p><button type="submit" class="btn-primary">Find Restaurants</button></p>
     </form>

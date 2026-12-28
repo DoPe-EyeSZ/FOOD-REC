@@ -11,6 +11,7 @@
     </div>
 
     <form action="#" method="POST" class="signup-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <p class="form-label"><strong>Enter password to confirm:</strong></p>
         <input type="password" name="password" required class="form-input">
         

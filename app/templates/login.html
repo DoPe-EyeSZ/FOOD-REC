@@ -9,6 +9,7 @@ Login
     <h1 class="signup-title">Login</h1>
     
     <form action="#" method="POST" class="signup-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <p class="form-label"><strong>Username:</strong></p>
         <input type="text" name="username" required class="form-input">
 

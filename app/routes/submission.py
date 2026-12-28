@@ -11,6 +11,7 @@ from data import data_functions, interact_data, cuisine_data, user_data, restaur
 from ML import reccomendation, ml_model
 
 from api.api_function import PlacesAPIError
+from flask_wtf.csrf import CSRFError
 import psycopg2
 
 from app import limiter
@@ -23,6 +24,7 @@ load_dotenv()
 submission = Blueprint("submission", __name__, template_folder="templates")
 
 COLD_START_RATINGS = 30
+MAX_DISTANCE_MILES = 30
 
 
 #Logs the full error for us; the user only sees a safe message. Call from an except block
@@ -37,6 +39,45 @@ def database_error(e):
     return show_error()
 
 
+#A form was posted without a valid token: the page was open too long, or another site sent it
+@submission.errorhandler(CSRFError)
+def csrf_error(e):
+    current_app.logger.warning("Form token rejected: %s", request.path)
+    message = "This page expired, so nothing was saved. Please try again."
+
+    if "user_id" not in session:
+        flash(message, "error")
+        return redirect(url_for("submission.login"))
+
+    return render_template("error_page.html", message=message, back="submission.user_submission"), 400
+
+
+#Returns (lat, lng, miles), or None if any value is missing, not a number or out of range
+def read_search_form(form):
+    try:
+        lat = float(form.get("lat", ""))
+        lng = float(form.get("lng", ""))
+        miles = int(form.get("max_distance", ""))
+    except ValueError:
+        return None
+
+    if -90 <= lat <= 90 and -180 <= lng <= 180 and 1 <= miles <= MAX_DISTANCE_MILES:
+        return lat, lng, miles
+
+    return None
+
+
+#Returns a message for the user if the signup details are not allowed, otherwise None
+def signup_problem(username, password, password_check):
+    if not 1 <= len(username) <= 30 or not username.isprintable():
+        return "Username must be 1 to 30 characters"
+    if not 8 <= len(password) <= 128:
+        return "Password must be 8 to 128 characters"
+    if password != password_check:
+        return "Your password does not match"
+    return None
+
+
 @submission.route("/", methods = ["POST", "GET"])
 @submission.route("/login", methods = ["POST", "GET"])
 @limiter.limit("10 per minute")
@@ -49,13 +90,14 @@ def login():
             restaurant_data.create_restaurant_table(connection)
             connection.commit()
 
-            user_name = request.form.get("username")
-            password = request.form.get("password")
+            user_name = request.form.get("username", "")
+            password = request.form.get("password", "")
 
             user_credentials = user_data.fetch_user_credentials(connection, user_name)
             
 
             if user_credentials and check_password_hash(user_credentials[1], password):
+                session.clear()     #Drop anything left from a previous user
                 session["user_id"] = user_credentials[0]
                 flash("Login Successful", "success")
                 return redirect(url_for("submission.user_submission"))
@@ -103,9 +145,14 @@ def signup():
         #After user submits signup form
         if request.method == "POST":
 
-            username = request.form.get("username")
-            password = request.form.get("password")
-            password_check = request.form.get("password_check")
+            username = request.form.get("username", "").strip()
+            password = request.form.get("password", "")
+            password_check = request.form.get("password_check", "")
+
+            problem = signup_problem(username, password, password_check)
+            if problem:
+                flash(problem, "error")
+                return render_template("signup.html"), 400
 
             user_data.create_user_table(connection)
             restaurant_data.create_restaurant_table(connection)
@@ -114,18 +161,14 @@ def signup():
             #Create new account if user does not exist
             if not user_data.fetch_user_credentials(connection, username):
 
-                #If user reenters password correctly
-                if password == password_check:
-                    pw_hash = generate_password_hash(password)
-                    user_data.create_user(connection, username, pw_hash)
-                    connection.commit()
-                    user_id = user_data.fetch_user_credentials(connection, username)[0]
-                    session["user_id"] = user_id
-                    flash("Account successfully created", "success")
-                    return redirect(url_for("submission.user_submission"))
-                
-                else:
-                    flash("Your password does not match", "error")
+                pw_hash = generate_password_hash(password)
+                user_data.create_user(connection, username, pw_hash)
+                connection.commit()
+                user_id = user_data.fetch_user_credentials(connection, username)[0]
+                session.clear()
+                session["user_id"] = user_id
+                flash("Account successfully created", "success")
+                return redirect(url_for("submission.user_submission"))
 
             #User name already exists
             else:
@@ -195,9 +238,12 @@ def user_submission():
         else:
         
             #User's Input
-            lat = request.form.get('lat')
-            lng = request.form.get('lng')
-            max_distance = request.form.get("max_distance")
+            search = read_search_form(request.form)
+            if search is None:
+                flash(f"Please allow location access and enter a whole number of miles from 1 to {MAX_DISTANCE_MILES}.", "error")
+                return render_template("submission.html"), 400
+
+            lat, lng, max_distance = search
 
             #Load model
             model, scaler = user_model_data.load_user_model(connection, session["user_id"])
@@ -210,6 +256,7 @@ def user_submission():
 
             session["suggestions"] = top10
             session["index"] = 0
+            session.pop("training", None)
                 
             return redirect(url_for("submission.show_restaurant"))
         
@@ -233,18 +280,23 @@ def show_restaurant():
     if "user_id" not in session:
         return redirect(url_for("submission.login"))
     
-    suggestions = session["suggestions"]
-    index = session["index"]
+    suggestions = session.get("suggestions", [])
+    index = session.get("index", 0)
+
+    #Nothing left to rate
+    if index >= len(suggestions):
+        return redirect(url_for("submission.user_submission"))
+
     num_to_price = {5: "$", 4: "$$", 3: "$$$", 2: "$$$$", 1: "$$$$$"}
     
     try:
         if "training" in session:
-            restaurant_to_display = suggestions[index]
+            restaurant_to_display = dict(suggestions[index])     #Copy, so the saved values stay unformatted
             restaurant_to_display["cuisine"] = restaurant_to_display["cuisine"].replace("_", " ").title()   #Add proper format
             restaurant_to_display["price_level"] = num_to_price.get(restaurant_to_display["price_level"], "N/A")    #Add $ signs
 
         else:
-            restaurant_to_display = suggestions[index][0]
+            restaurant_to_display = dict(suggestions[index][0])
             restaurant_to_display["cuisine"] = restaurant_to_display["cuisine"].replace("_", " ").title()
             restaurant_to_display["price_level"] = num_to_price.get(restaurant_to_display["price_level"], "N/A")
         
@@ -261,48 +313,49 @@ def process_response():
     if "user_id" not in session:
             return redirect(url_for("submission.login"))
 
-    price_to_num = {"$": 5, "$$": 4, "$$$": 3, "$$$$": 2, "$$$$$": 1}
     num_to_price = {5: "$",4: "$$", 3: "$$$", 2: "$$$$", 1: "$$$$$"}
-    
-    
-    connection = data_functions.get_connection("prod")
 
-    #Retrieve all necessary restaurant information
+    suggestions = session.get("suggestions", [])
+    index = session.get("index", 0)
+
+    #Nothing left to rate, such as when the summary page is refreshed
+    if index >= len(suggestions):
+        return redirect(url_for("submission.user_submission"))
+
+    #The browser only sends which restaurant was answered and the answer. Everything else comes
+    #from the signed session, so editing the page cannot change a restaurant's details
+    restaurant = suggestions[index] if "training" in session else suggestions[index][0]
     response = request.form.get("response")
-    place_id = request.form.get("place_id")
 
-    cuisine = request.form.get("cuisine")
-    cuisine = cuisine.replace(" ", "_").lower()
+    if response not in ("0", "1"):
+        return render_template("error_page.html", message="That answer wasn't valid. Please choose Try or Pass.", back="submission.show_restaurant"), 400
 
-    rating = request.form.get("rating")
-    rating_count = request.form.get("rating_count")
-    opening = request.form.get("is_open")
-    drive_time = request.form.get("drive_time")
-    dine_in = request.form.get("dineIn")
-    name = request.form.get("name")
+    #An old page was submitted, so show the current restaurant instead of saving the wrong one
+    if request.form.get("place_id") != restaurant["id"]:
+        return redirect(url_for("submission.show_restaurant"))
 
-    price_level = request.form.get("price_level")
-    price_level = price_to_num.get(str(price_level), 0)
-    takeout = request.form.get("takeout")
-    vegan = request.form.get("vegan")
+    response = int(response)
+    connection = data_functions.get_connection("prod")
 
     try:
         #Saving Restaurant data
-        restaurant_data.insert_restaurant(connection, place_id, dine_in, takeout, vegan, price_level, cuisine, name)
+        restaurant_data.insert_restaurant(connection, restaurant["id"], restaurant["dineIn"], restaurant["takeout"], restaurant["vegan"],
+                                          restaurant["price_level"], restaurant["cuisine"], restaurant["name"])
         
         #Saving interaction
-        interact_data.insert_user_interaction(connection, place_id, rating, rating_count, opening, drive_time, response, user_id=session["user_id"])
+        interact_data.insert_user_interaction(connection, restaurant["id"], restaurant["rating"], restaurant["rating_count"],
+                                              restaurant["is_open"], restaurant["drive_time"], response, user_id=session["user_id"])
 
         #Saving cuisine
-        cuisine_data.upsert_cuisine_stats(connection, cuisine, int(response), session["user_id"])
+        cuisine_data.upsert_cuisine_stats(connection, restaurant["cuisine"], response, session["user_id"])
 
         #Save all three together, then move on. If any failed, nothing is saved and the user can retry
         connection.commit()
-        session["index"] = session.get("index", 0) + 1
+        session["index"] = index + 1
 
 
         #Continue to show suggested restaurants
-        if session["index"] < len(session["suggestions"]):
+        if session["index"] < len(suggestions):
             return redirect(url_for("submission.show_restaurant"))
         
         #All restaurants has been shown
@@ -318,7 +371,6 @@ def process_response():
                 return redirect(url_for("submission.user_submission"))
             
             #ORDER: name, dinein, takeout, vegan, price, cuisine, rating, rating count, opening, drive, acceptance
-            suggestions = session["suggestions"]
             recent_restaurants = data_functions.join_recent_restaurants(connection, session["user_id"], len(suggestions))[::-1]
 
             #Stores all data for front end
@@ -349,7 +401,7 @@ def process_response():
         
     except Exception:
         #Go back to the same restaurant so the rating can be retried
-        more_to_rate = session.get("index", 0) < len(session.get("suggestions", []))
+        more_to_rate = session["index"] < len(suggestions)
         return show_error(back="submission.show_restaurant" if more_to_rate else "submission.user_submission")
 
     finally:
@@ -418,7 +470,7 @@ def delete_user():
     try:
         user_id = session["user_id"]
         user_info = user_data.fetch_user_id_credentials(connection, user_id)
-        input_pw = request.form.get("password")
+        input_pw = request.form.get("password", "")
 
         if user_info and check_password_hash(user_info[1], input_pw):
             interact_data.delete_user_interactions(connection, user_id)
@@ -445,6 +497,6 @@ def delete_user():
 @submission.errorhandler(429)
 def ratelimit_handler(e):
     if "user_id" in session:
-        return render_template("ratelim_login.html")
+        return render_template("ratelim_login.html"), 429
 
-    return render_template("ratelim_logout.html")
+    return render_template("ratelim_logout.html"), 429

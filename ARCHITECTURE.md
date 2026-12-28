@@ -29,7 +29,7 @@ api/api_function.py ----> Google Places API (New), Nearby Search
 4. Each cuisine is replaced by the share of that cuisine the user has accepted (0 if never seen).
 5. The model scores each place on nine features: dine-in, takeout, vegetarian, price, cuisine share, rating, rating count, open now and drive time.
 6. The top 5 plus up to 5 random others are shuffled and kept in the signed session cookie. With no model yet, up to 10 random places are used.
-7. `/show_restaurant` shows one at a time. Each Try/Pass goes to `/process_response`, which saves it.
+7. `/show_restaurant` shows one at a time. Each Try/Pass goes to `/process_response`. The browser sends only the place ID and the answer; the details saved come from the session.
 8. After the last one, `summary.html` compares each choice with the model's prediction.
 
 ### New users (cold start)
@@ -43,6 +43,12 @@ With fewer than 10 ratings, or fewer than 30 and no saved model, the user rates 
 - **How:** `StandardScaler` + `LogisticRegression`. An 80/20 split and up to 5-fold cross-validation measure accuracy, then the saved model is trained on all ratings.
 - **Where it is kept:** pickled into PostgreSQL, so models survive restarts and the app needs no local disk.
 
+### Security
+
+- **Forms:** every form carries a CSRF token, checked by Flask-WTF.
+- **Input:** search, rating and signup values are checked on the server. Bad values get status 400.
+- **Cookies:** `Secure`, `HttpOnly` and `SameSite=Lax`. `run.py` turns `Secure` off for local HTTP.
+
 ### When something fails
 
 - **Google:** `search_restaurants` raises `PlacesAPIError` for a timeout, connection failure or rejected search. The user sees a "try again" message (status 502).
@@ -55,7 +61,7 @@ With fewer than 10 ratings, or fewer than 30 and no saved model, the user rates 
 |---|---|
 | `run.py` | Starts the dev server; also the gunicorn target (`run:app`) |
 | `config.py` | Reads the database settings |
-| `app/__init__.py` | Creates the app: sessions and rate limiter |
+| `app/__init__.py` | Creates the app: cookie settings, form protection and rate limiter |
 | `app/routes/submission.py` | All routes: accounts, suggestions, ratings, stats |
 | `app/templates/`, `app/static/base.css` | Pages and styling |
 | `ML/reccomendation.py` | Fetches, scores and picks restaurants |

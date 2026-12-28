@@ -3,7 +3,7 @@
 **Updated:** 2026-12-28 | **Deadline:** 2027-01-03, before the ESP32 project starts on Jan 4
 
 **Goal:** a reliable, live project where Ryan can justify every decision in an interview.
-**Next:** Ryan tries the Phase 1 fixes and explains them back, then Phase 2.
+**Next:** Ryan tries Phase 2 and explains it back. GitHub Actions can start any time.
 
 ## Done
 
@@ -38,7 +38,7 @@
 
 ## Phase 1: Reliability (Dec 28-29)
 
-Fixed on the `phase-1-reliability-fixes` branch. What changed and why is in the [report](REPORT.md#reliability-fixes-phase-1-2026-12-28).
+Merged into `master` on 2026-12-28. What changed and why is in the [report](REPORT.md#reliability-fixes-phase-1-2026-12-28).
 
 - [x] Add a timeout to the Google call
 - [x] When Google fails, log the real error and show a helpful message
@@ -46,22 +46,33 @@ Fixed on the `phase-1-reliability-fixes` branch. What changed and why is in the 
 - [x] Handle a new user who picks the same answer every time, which broke training
 - [x] Stop hiding database errors, so a failed action cannot look successful
 - [x] Remove the data leak from the app's accuracy calculation
-- [ ] Ryan: try the app once with real Google searches
-- [ ] Ryan: explain each fix back
-- [ ] Commit and merge the branch
+- [x] Ryan: try the app once with real Google searches
+- [x] Ryan: explain the account deletion and too-few-restaurants fixes
+- [x] Commit and merge the branch
+- [ ] Ryan: explain the timeout, training and data leak fixes
 
-**On hold until Ryan has read up on them:**
-- [ ] Automated tests for these fixes, using a fake Google response and skipping the manual database scripts
-- [ ] Run the tests on every push with GitHub Actions
+**Tests and GitHub Actions**
+- [ ] Ryan: learn the basics of workflows, jobs, steps and triggers
+- [ ] Claude: a few tests with pytest, a fake Google response and a temporary database
+- [ ] Keep the manual database scripts out of the test run
+- [ ] Ryan: write `.github/workflows/tests.yml`, with coaching: check out the code, set up Python 3.12, install packages, start PostgreSQL, run the tests
+- [ ] Ryan: push, then break a test on purpose to see it fail
+- [ ] Ryan: make passing tests required before merging into `master`
 
-**Done when:** the fixes are merged and Ryan can explain each one.
+**Done when:** Ryan can explain each fix, and tests run on every push.
 
 ## Phase 2: Security (Dec 30)
 
-- [ ] Add form protection (CSRF)
-- [ ] Check inputs on the server, including location, distance and ratings
-- [ ] Set secure cookie options
-- [ ] Upgrade Flask, Werkzeug, requests and gunicorn, then recheck the app
+Built early, on the `phase-2-security` branch. What changed and why is in the [report](REPORT.md#security-fixes-phase-2-2026-12-28).
+
+- [x] Add form protection (CSRF)
+- [x] Check inputs on the server, including location, distance and ratings
+- [x] Stop trusting restaurant details sent by the browser
+- [x] Set secure cookie options
+- [x] Upgrade Flask, Werkzeug, requests, gunicorn and python-dotenv, then recheck the app
+- [ ] Ryan: install the new packages and try the app
+- [ ] Ryan: explain each fix back
+- [ ] Commit and merge the branch
 
 **Done when:** forged or invalid requests are rejected, and the app still works.
 
@@ -79,6 +90,7 @@ Fixed on the `phase-1-reliability-fixes` branch. What changed and why is in the 
 - [ ] Ryan: set a daily quota cap on the Google API
 - [ ] Add a `/healthz` route and `.env.example`
 - [ ] Confirm debug is off, and make rate limits use real visitor IPs
+- [ ] Test the app under the upgraded gunicorn, which does not run on Windows
 - [ ] Deploy, then test signup and a search on a phone over HTTPS
 - [ ] Optional: Ryan writes a `Dockerfile` and `docker-compose.yml`
 
@@ -106,8 +118,8 @@ Fixed on the `phase-1-reliability-fixes` branch. What changed and why is in the 
 
 ## Backlog
 
-- [ ] Refreshing the first cold start page can show its price as "N/A" and save it as unknown
-- [ ] Refreshing the summary page can save the last rating twice
+- [ ] Logging out uses a plain link, so another site could log a user out (low risk)
+- [ ] Plan a scikit-learn upgrade, since saved models depend on its version
 - [ ] Optional AWS exercise: scheduled `pg_dump` to a private S3 bucket, with upload-only access, 30-day cleanup and a tested restore
 - [ ] Automatic deployment after tests pass
 - [ ] Remove old SQLite data from the repo. The REPORT results were measured on `instance/test_data_backup.db`, so keep a private copy first
