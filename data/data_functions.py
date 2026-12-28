@@ -1,6 +1,11 @@
 import psycopg2
 from config import POSTGRES_HOST, POSTGRES_DB_TEST, POSTGRES_DB_PROD, POSTGRES_USER, POSTGRES_PASSWORD, DATABASE_URL
 
+# Error and commit rules for every function in the data folder:
+#   - Database errors are not caught here. They reach the route, which logs them and shows an error page.
+#   - Nothing is committed here. The caller commits once the whole action has worked,
+#     so a failure halfway through saves nothing.
+
 def get_connection(db_type = "test"):
 
     if DATABASE_URL and not DATABASE_URL.startswith("postgresql://localhost"):
@@ -29,18 +34,14 @@ def join_interaction_restaurant(connection, user_id):
         WHERE i.user_id = %s
     '''
 
-    try:
-        cursor = connection.cursor()
-        cursor.execute(query, (user_id,))
-        data = cursor.fetchall()
-        cursor.close()
-        return data
-
-    except Exception as e:
-        print(f"join_interaction_restaurant has an error: {e}")
+    cursor = connection.cursor()
+    cursor.execute(query, (user_id,))
+    data = cursor.fetchall()
+    cursor.close()
+    return data
 
 
-def join_10_restaurant(connection, user_id):
+def join_recent_restaurants(connection, user_id, count):
     query = '''
         SELECT r.name, r.dine_in, r.take_out, r.vegan_option, r.price_level, r.cuisine,
         i.rating, i.rating_count, i.is_open, i.drive_time, i.accepted
@@ -49,16 +50,11 @@ def join_10_restaurant(connection, user_id):
         ON r.place_id = i.place_id
         WHERE i.user_id = %s
         ORDER BY i.id DESC 
-        LIMIT 10
+        LIMIT %s
     '''
 
-    try:
-        cursor = connection.cursor()
-        cursor.execute(query, (user_id,))
-        data = cursor.fetchall()
-        cursor.close()
-        return data
-
-
-    except Exception as e:
-        print(f"join_10_restaurant has an error: {e}")
+    cursor = connection.cursor()
+    cursor.execute(query, (user_id, count))
+    data = cursor.fetchall()
+    cursor.close()
+    return data

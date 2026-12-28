@@ -42,7 +42,9 @@ Summary
                         <span class="decision-reject">Rejected</span>
                     {% endif %}
                 </p>
-                <p class="probability-text">You had a {{ restaurant["accept_prob"] }}% chance of accepting this restaurant</p>
+                {% if restaurant["accept_prob"] is not none %}
+                    <p class="probability-text">You had a {{ restaurant["accept_prob"] }}% chance of accepting this restaurant</p>
+                {% endif %}
             </div>
         {% endfor %}
     </div>

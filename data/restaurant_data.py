@@ -13,13 +13,9 @@ def create_restaurant_table(connection):
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
     '''
-    try:
-        cursor = connection.cursor()
-        cursor.execute(query)
-        cursor.close()
-
-    except Exception as e:
-        print(f"create_restaurant_table has an error: {e}")
+    cursor = connection.cursor()
+    cursor.execute(query)
+    cursor.close()
 
 
 #Add restaurnt
@@ -44,14 +40,9 @@ def insert_restaurant(connection, place_id, dine, togo, vegan, price, cuisine, n
             OR restaurants.name <> excluded.name;
     '''
 
-    try:
-        cursor = connection.cursor()
-        cursor.execute(query, (place_id, dine, togo, vegan, price, cuisine, name,))
-        connection.commit()
-        cursor.close()
-    
-    except Exception as e:
-        print(f"insert_restaurant has an error: {e}")
+    cursor = connection.cursor()
+    cursor.execute(query, (place_id, dine, togo, vegan, price, cuisine, name,))
+    cursor.close()
 
 
 #Delete a restaurant
@@ -60,14 +51,9 @@ def delete_restaurant(connection, place_id):
         DELETE FROM restaurants WHERE place_id = %s
     '''
 
-    try:
-        cursor = connection.cursor()
-        cursor.execute(query, (place_id,))
-        connection.commit()
-        cursor.close()
-
-    except Exception as e:
-        print(f"delete_restaurant has an error: {e}")
+    cursor = connection.cursor()
+    cursor.execute(query, (place_id,))
+    cursor.close()
 
 
 def delete_restaurants(connection):
@@ -75,14 +61,9 @@ def delete_restaurants(connection):
         DELETE FROM restaurants
     '''
 
-    try:
-        cursor = connection.cursor()
-        cursor.execute(query)
-        connection.commit()
-        cursor.close()
-
-    except Exception as e:
-        print(f"delete_restaurant has an error: {e}")
+    cursor = connection.cursor()
+    cursor.execute(query)
+    cursor.close()
 
 
 #Retrieving restaurant
@@ -91,15 +72,11 @@ def fetch_restaurant(connection, place_id):
         SELECT * FROM restaurants WHERE place_id = %s
     '''
 
-    try:
-        cursor = connection.cursor()
-        cursor.execute(query, (place_id,))
-        data = cursor.fetchone()
-        cursor.close()
-        return data
-        
-    except Exception as e:
-        print(f"fetch_restaurant has an error: {e}")
+    cursor = connection.cursor()
+    cursor.execute(query, (place_id,))
+    data = cursor.fetchone()
+    cursor.close()
+    return data
 
 
 def fetch_restaurants(connection):
@@ -107,12 +84,8 @@ def fetch_restaurants(connection):
         SELECT * FROM restaurants
     '''
 
-    try:
-        cursor = connection.cursor()
-        cursor.execute(query)
-        data = cursor.fetchall()
-        cursor.close()
-        return data
-        
-    except Exception as e:
-        print(f"fetch_restaurants has an error: {e}")
+    cursor = connection.cursor()
+    cursor.execute(query)
+    data = cursor.fetchall()
+    cursor.close()
+    return data

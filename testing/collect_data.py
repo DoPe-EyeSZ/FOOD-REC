@@ -128,6 +128,8 @@ for i in range(len(location2)):
                                                 response,
                                                 user_id= 1)
 
+            connection.commit()
+
                 
 
 

@@ -25,22 +25,29 @@ api/api_function.py ----> Google Places API (New), Nearby Search
 
 1. `submission.html` reads the browser location and posts it with a maximum distance to `/user_submission`.
 2. The route loads the user's saved model and scaler from `user_models`.
-3. Google returns up to 20 nearby places, which are flattened into dicts.
+3. Google returns up to 20 nearby places, which are flattened into dicts. Places without a driving route are skipped.
 4. Each cuisine is replaced by the share of that cuisine the user has accepted (0 if never seen).
 5. The model scores each place on nine features: dine-in, takeout, vegetarian, price, cuisine share, rating, rating count, open now and drive time.
-6. The top 5 plus 5 random others are shuffled and kept in the signed session cookie.
+6. The top 5 plus up to 5 random others are shuffled and kept in the signed session cookie. With no model yet, up to 10 random places are used.
 7. `/show_restaurant` shows one at a time. Each Try/Pass goes to `/process_response`, which saves it.
 8. After the last one, `summary.html` compares each choice with the model's prediction.
 
 ### New users (cold start)
 
-With fewer than 10 ratings or no saved model, the user rates 30 restaurants: 10 from each of three fixed locations in California and New York. This makes three Google calls, one after another, then trains the first model.
+With fewer than 10 ratings, or fewer than 30 and no saved model, the user rates up to 30 restaurants: up to 10 from each of three fixed locations in California and New York. This makes three Google calls, one after another, then trains the first model.
 
 ### Training
 
-- **When:** after cold start, then on `GET /user_submission` once there are 50 or more new ratings. The page waits for training to finish.
-- **How:** `StandardScaler` + `LogisticRegression`, an 80/20 split and 5-fold cross-validation.
+- **When:** after cold start, then on `GET /user_submission` once there are 50 or more new ratings, or whenever there is no saved model. The page waits for training to finish.
+- **Needs:** at least 10 ratings, including 2 Try and 2 Pass. Otherwise training is skipped.
+- **How:** `StandardScaler` + `LogisticRegression`. An 80/20 split and up to 5-fold cross-validation measure accuracy, then the saved model is trained on all ratings.
 - **Where it is kept:** pickled into PostgreSQL, so models survive restarts and the app needs no local disk.
+
+### When something fails
+
+- **Google:** `search_restaurants` raises `PlacesAPIError` for a timeout, connection failure or rejected search. The user sees a "try again" message (status 502).
+- **Database:** functions in `data/` do not catch errors or commit. The route logs the error and shows the error page (status 500).
+- **Saving:** the caller commits once the whole action has worked, so a rating or an account deletion saves completely or not at all.
 
 ## File map
 

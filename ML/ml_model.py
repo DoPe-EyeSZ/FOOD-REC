@@ -1,4 +1,4 @@
-from sklearn.model_selection import train_test_split, cross_val_score
+from sklearn.model_selection import train_test_split, StratifiedKFold
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 import json
@@ -13,50 +13,84 @@ import pickle
 from pathlib import Path
 
 
+MIN_RATINGS = 10
+MIN_PER_ANSWER = 2      #Fewest Try and fewest Pass ratings needed to train
+
+
+#A model needs examples of both answers to learn the difference
+def can_train(rows):
+    accepted = sum(row[-1] for row in rows)
+    rejected = len(rows) - accepted
+    return len(rows) >= MIN_RATINGS and min(accepted, rejected) >= MIN_PER_ANSWER
+
+
+#Trains a scaler and model on rows whose cuisine is replaced by its acceptance share
+def fit_model(rows, shares):
+    features, response = api_function.insert_frequency(rows, shares)
+    scaler = StandardScaler()
+    model = LogisticRegression(max_iter=1000, C=1.0)
+    model.fit(scaler.fit_transform(features), response)
+    return model, scaler
+
+
+#Scores rows the model has not seen. Shares must come from the training rows only
+def score_model(model, scaler, rows, shares):
+    features, response = api_function.insert_frequency(rows, shares)
+    return model.score(scaler.transform(features), response)
+
+
+#Cross validation without data leakage: in every round, the cuisine shares, the scaler
+#and the model learn only from the training rows, never from the rows being scored
+def cross_validate(rows):
+    response = [row[-1] for row in rows]
+    accepted = sum(response)
+    folds = min(5, accepted, len(rows) - accepted)      #Every fold needs both answers
+
+    #Shuffled so the score does not depend on the order ratings were stored in
+    splitter = StratifiedKFold(n_splits=folds, shuffle=True, random_state=42)
+
+    scores = []
+    for train_index, test_index in splitter.split(rows, response):
+        train_rows = [rows[i] for i in train_index]
+        test_rows = [rows[i] for i in test_index]
+
+        shares = api_function.cuisine_shares(train_rows)
+        model, scaler = fit_model(train_rows, shares)
+        scores.append(score_model(model, scaler, test_rows, shares))
+
+    return scores
+
+
+#Returns None, without saving, when the ratings do not have enough variety to learn from
 def train_save_model(connection, user_id, coldstart, prod_mode):
 
 
     #Gathers all feature data
     feature_data = data_functions.join_interaction_restaurant(connection, user_id)      #Get all interaction/restaurant data
-    frequency = api_function.find_frequency(connection, user_id)        #Calculates frequency of 
+
+    if not can_train(feature_data):
+        print(f"Not enough variety to train: need {MIN_RATINGS} ratings with at least {MIN_PER_ANSWER} of each answer")
+        return None
 
 
-    #Separates feature data from user response
-    features, response = api_function.insert_frequency(feature_data, frequency)
+    #(1) Measure accuracy on ratings the model has not seen
+    train_rows, test_rows = train_test_split(feature_data, test_size=0.2, random_state=42,
+                                             stratify=[row[-1] for row in feature_data])
+    train_shares = api_function.cuisine_shares(train_rows)
+    test_model, test_scaler = fit_model(train_rows, train_shares)
 
-
-    #Create training split
-    x_train, x_test, y_train, y_test = train_test_split(features, response, test_size=0.2, random_state=42)
-
-
-    #Scaling feature data so all features are considered equally
-    logistic_scaler = StandardScaler()
-    x_train_scaled = logistic_scaler.fit_transform(x_train)     #Learns scaling
-    x_test_scaled = logistic_scaler.transform(x_test)       #Applies scaling from what it learned
-
-
-    #LogisticRegression training
-    logistic_model = LogisticRegression(max_iter=1000, C=1.0)        
-    logistic_model.fit(x_train_scaled, y_train)     #Train the LR
-    
-    
-    #Get Accuracy Score
-    score = logistic_model.score(x_test_scaled, y_test)
-    print(f"Model is {round(score * 100, 2)}% accurate during testing\n")
-
-
-    #Cross validation on new model
-    scaler2 = StandardScaler()
-    all_x_scaled = scaler2.fit_transform(features)      #Scales all feature data
-    cv_scores = cross_val_score(LogisticRegression(max_iter=1000, C=1.0), all_x_scaled, response, cv=5)     #Simulates 5 training sessions
-    cv_mean = cv_scores.mean()
-    print(f"CV score results: {[str(float(round(cv*100, 2))) + "%" for cv in cv_scores]} \n")
-
-
-    #Check for overfitting
-    train_score = logistic_model.score(x_train_scaled, y_train)
-    test_score = logistic_model.score(x_test_scaled, y_test)
+    train_score = score_model(test_model, test_scaler, train_rows, train_shares)
+    test_score = score_model(test_model, test_scaler, test_rows, train_shares)
     print(f"Train: {train_score:.1%}, Test: {test_score:.1%}, Diff: {abs(train_score-test_score):.1%} \n")
+
+    cv_scores = cross_validate(feature_data)
+    cv_mean = sum(cv_scores) / len(cv_scores)
+    print(f"CV score results: {[f'{cv:.1%}' for cv in cv_scores]} \n")
+
+
+    #(2) Train the model that gets saved on every rating, with the same shares used when suggesting
+    frequency = api_function.find_frequency(connection, user_id)
+    logistic_model, logistic_scaler = fit_model(feature_data, frequency)
 
     if not (coldstart or prod_mode):
         #LOGISTIC REGRESSION FEATURE IMPORTANCE
@@ -77,7 +111,8 @@ def train_save_model(connection, user_id, coldstart, prod_mode):
             print(f"{name:15} {imp:.3f} {bar} \n")
             
             
-        prediction = logistic_model.predict(x_test_scaled)
+        test_features, y_test = api_function.insert_frequency(test_rows, train_shares)
+        prediction = test_model.predict(test_scaler.transform(test_features))
         # VISUALIZATION
         print(f"\n{'='*60}")
         print("CREATING VISUALIZATIONS")
@@ -105,6 +140,7 @@ def train_save_model(connection, user_id, coldstart, prod_mode):
         #Saving model and scaler 
 
         user_model_data.save_user_model(connection, user_id, logistic_model, logistic_scaler, float(cv_mean), len(feature_data))
+        connection.commit()
 
         metadata = {
             "user_id": user_id,

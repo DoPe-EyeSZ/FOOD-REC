@@ -12,15 +12,10 @@ def create_user_models_table(connection):
             FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
         )
     '''
-    try:
-        cursor = connection.cursor()
-        cursor.execute(query)
-        connection.commit()
-        cursor.close()
-        print("user_models table created")
-    
-    except Exception as e:
-        print(f"create_user_models_table has an error: {e}")
+    cursor = connection.cursor()
+    cursor.execute(query)
+    cursor.close()
+    print("user_models table created")
 
 
 def save_user_model(connection, user_id, model, scaler, cv_mean, interaction_count):
@@ -41,15 +36,10 @@ def save_user_model(connection, user_id, model, scaler, cv_mean, interaction_cou
             trained_at = NOW()
     '''
     
-    try:
-        cursor = connection.cursor()
-        cursor.execute(query, (user_id, model_bytes, scaler_bytes, cv_mean, interaction_count))
-        connection.commit()
-        cursor.close()
-        print(f"Model saved for user {user_id}")
-    
-    except Exception as e:
-        print(f"save_user_model has an error: {e}")
+    cursor = connection.cursor()
+    cursor.execute(query, (user_id, model_bytes, scaler_bytes, cv_mean, interaction_count))
+    cursor.close()
+    print(f"Model saved for user {user_id}")
 
 
 def load_user_model(connection, user_id):
@@ -57,26 +47,21 @@ def load_user_model(connection, user_id):
     
     query = "SELECT model_data, scaler_data FROM user_models WHERE user_id = %s"
     
-    try:
-        cursor = connection.cursor()
-        cursor.execute(query, (user_id,))
-        result = cursor.fetchone()
-        cursor.close()
+    cursor = connection.cursor()
+    cursor.execute(query, (user_id,))
+    result = cursor.fetchone()
+    cursor.close()
         
-        if not result:
-            print(f"No model found for user {user_id}")
-            return None, None
-        
-        # Convert binary back to model and scaler
-        model = pickle.loads(result[0])
-        scaler = pickle.loads(result[1])
-        
-        print(f"Model loaded for user {user_id}")
-        return model, scaler
-    
-    except Exception as e:
-        print(f"load_user_model has an error: {e}")
+    if not result:
+        print(f"No model found for user {user_id}")
         return None, None
+        
+    # Convert binary back to model and scaler
+    model = pickle.loads(result[0])
+    scaler = pickle.loads(result[1])
+        
+    print(f"Model loaded for user {user_id}")
+    return model, scaler
     
 
 
@@ -84,27 +69,18 @@ def delete_user_model(connection, user_id):
     """Delete user's model from database"""
     query = "DELETE FROM user_models WHERE user_id = %s"
     
-    try:
-        cursor = connection.cursor()
-        cursor.execute(query, (user_id,))
-        connection.commit()
-        cursor.close()
-        print(f"Model deleted for user {user_id}")
-    
-    except Exception as e:
-        print(f"delete_user_model has an error: {e}")
+    cursor = connection.cursor()
+    cursor.execute(query, (user_id,))
+    cursor.close()
+    print(f"Model deleted for user {user_id}")
 
 
 def fetch_model_data(connection, user_id):
     query = "SELECT * FROM user_models WHERE user_id = %s"
 
-    try:
-        cur = connection.cursor()
-        cur.execute(query, (user_id,))
-        data = cur.fetchone()
-        cur.close()
+    cur = connection.cursor()
+    cur.execute(query, (user_id,))
+    data = cur.fetchone()
+    cur.close()
 
-        return data
-
-    except Exception as e:
-        print(f"fetch_model_data has an error: {e}")
+    return data

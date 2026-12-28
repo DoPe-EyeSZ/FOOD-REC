@@ -5,6 +5,15 @@ from data import cuisine_data, interact_data, restaurant_data
 from dotenv import load_dotenv
 load_dotenv()
 
+#Seconds to wait for Google: (to connect, to start answering).
+#Cold start makes 3 calls in a row, so the worst case is about 27s, under gunicorn's 30s limit.
+GOOGLE_TIMEOUT = (3, 6)
+
+
+class PlacesAPIError(Exception):
+    """Google could not be reached, or it rejected the search."""
+
+
 price_levels = {
     "PRICE_LEVEL_FREE": 5,
     "PRICE_LEVEL_INEXPENSIVE": 4,
@@ -15,10 +24,10 @@ price_levels = {
 
 #Extract important data so it can be easily accessable
 def extract_api_data(data):
+    info = []       #Google leaves out "places" when nothing matches
+
     if "places" in data:
 
-
-        info = []
         for place in data["places"]:
 
             #if "generativeSummary" in place:
@@ -61,17 +70,36 @@ def extract_api_data(data):
             
                 
         #Appends drive time to restaurant info
-        for index, value in enumerate(data["routingSummaries"]):
+        for index, value in enumerate(data.get("routingSummaries", [])):
+
+            #Google returns an empty summary when it finds no driving route
+            if not value.get("legs"):
+                continue
 
             drive_time = value["legs"][0]["duration"]
             drive_time = drive_time[:len(drive_time)-1]
             info[index]["drive_time"] = int(drive_time)
 
+        #The model and pages need a drive time, so skip places without one
+        info = [restaurant for restaurant in info if "drive_time" in restaurant]
 
 
     #[{ID, Name, Rating, Review Count, Price Level, Takeout, Dinein, Vegan, Open?, Drive, Cuisine},
     #{ID, Name, Rating, Review Count, Price Level, Takeout, Dinein, Vegan, Open?, Drive, Cuisine}]
     return info      
+
+
+#Share of each cuisine accepted, using only the rows given
+def cuisine_shares(rows):
+    shown = {}
+    accepted = {}
+
+    for row in rows:
+        cuisine = row[4]
+        shown[cuisine] = shown.get(cuisine, 0) + 1
+        accepted[cuisine] = accepted.get(cuisine, 0) + row[-1]
+
+    return {cuisine: accepted[cuisine] / shown[cuisine] for cuisine in shown}
 
 
 def find_frequency(connection, user_id):       #Find how often user accept/skips food
@@ -168,4 +196,17 @@ def use_api(lat, lng, max_distance):
 
     }
 
-    return requests.post(url, headers= headers, json=params)
+    return requests.post(url, headers= headers, json=params, timeout=GOOGLE_TIMEOUT)
+
+
+#Searches Google and returns a list of restaurants (empty if none). Raises PlacesAPIError if the search fails
+def search_restaurants(lat, lng, max_distance):
+    try:
+        response = use_api(lat, lng, max_distance)
+    except requests.RequestException as e:
+        raise PlacesAPIError(f"Could not reach Google: {e}") from e
+
+    if response.status_code != 200:
+        raise PlacesAPIError(f"Google returned {response.status_code}: {response.text[:500]}")
+
+    return extract_api_data(response.json())

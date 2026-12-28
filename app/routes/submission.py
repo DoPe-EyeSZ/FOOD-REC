@@ -1,5 +1,5 @@
 #Flask tools
-from flask import Blueprint, redirect, url_for, render_template, request, session, flash, jsonify
+from flask import Blueprint, current_app, redirect, url_for, render_template, request, session, flash, jsonify
 
 #Security
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -9,7 +9,9 @@ from data import data_functions, interact_data, cuisine_data, user_data, restaur
 
 #ML functions
 from ML import reccomendation, ml_model
-import pickle
+
+from api.api_function import PlacesAPIError
+import psycopg2
 
 from app import limiter
 
@@ -19,6 +21,20 @@ load_dotenv()
 
 
 submission = Blueprint("submission", __name__, template_folder="templates")
+
+COLD_START_RATINGS = 30
+
+
+#Logs the full error for us; the user only sees a safe message. Call from an except block
+def show_error(message=None, status=500, back="submission.user_submission"):
+    current_app.logger.exception("Request failed: %s", request.path)
+    return render_template("error_page.html", message=message, back=back), status
+
+
+#Catches database errors raised outside a route's own try block, such as a failed connection
+@submission.errorhandler(psycopg2.Error)
+def database_error(e):
+    return show_error()
 
 
 @submission.route("/", methods = ["POST", "GET"])
@@ -48,9 +64,8 @@ def login():
                 flash("Wrong username or password", "error")
                 return redirect(url_for("submission.login"))
             
-        except Exception as e:
-            print(f"Error: {e}")
-            return render_template("error_page.html")
+        except Exception:
+            return show_error()
         
         finally:
             if 'connection' in locals():
@@ -103,6 +118,7 @@ def signup():
                 if password == password_check:
                     pw_hash = generate_password_hash(password)
                     user_data.create_user(connection, username, pw_hash)
+                    connection.commit()
                     user_id = user_data.fetch_user_credentials(connection, username)[0]
                     session["user_id"] = user_id
                     flash("Account successfully created", "success")
@@ -118,8 +134,8 @@ def signup():
 
         return render_template("signup.html")
     
-    except Exception as e:
-        print(f"Error: {e}")
+    except Exception:
+        return show_error()
 
     finally:
         if connection:
@@ -147,14 +163,16 @@ def user_submission():
             curr_interactions = interact_data.fetch_user_interactions(connection, session["user_id"])
             model_row = user_model_data.fetch_model_data(connection, session["user_id"])
             
-            #Cold start with NO interactions
-            if len(curr_interactions) < 10 or model_row is None:     
-                flash("Help us personalize your suggestions by rating 30 restaurants.", "info")
-                
+            #Cold start: too few ratings, or never finished the first round
+            if len(curr_interactions) < 10 or (model_row is None and len(curr_interactions) < COLD_START_RATINGS):
                 suggestions = reccomendation.get_recs(34.0961, -118.1058, 5, None, None, connection, session["user_id"], True)
                 suggestions += reccomendation.get_recs(40.6815, -73.8365, 5, None, None, connection, session["user_id"], True)
                 suggestions += reccomendation.get_recs(37.3394, -121.8950, 5, None, None, connection, session["user_id"], True)
 
+                if not suggestions:
+                    raise PlacesAPIError("Google returned no restaurants for any cold start location")
+
+                flash(f"Help us personalize your suggestions by rating {len(suggestions)} restaurants.", "info")
 
                 session["suggestions"] = suggestions
                 session["index"] = 0
@@ -163,10 +181,13 @@ def user_submission():
                 return redirect(url_for("submission.show_restaurant"))
 
 
-            #Retrain after 50 data sets
-            old_interaction_count = model_row[4]
-            if (len(curr_interactions) - old_interaction_count) >= 50:       #50 or more new interactions
-                ml_model.train_save_model(connection, session.get("user_id"), coldstart=False, prod_mode=True)        
+            #Train if there is no model yet, or after 50 or more new interactions
+            if model_row is None or (len(curr_interactions) - model_row[4]) >= 50:
+                trained = ml_model.train_save_model(connection, session.get("user_id"), coldstart=False, prod_mode=True)
+
+                if trained is None:
+                    flash("Your answers have been almost all the same, so we can't tell what you like yet. "
+                          "Suggestions will be random until you have at least two Try and two Pass ratings.", "info")
 
 
             return render_template("submission.html")
@@ -183,18 +204,21 @@ def user_submission():
 
             top10 = reccomendation.get_recs(lat, lng, max_distance, model, scaler, connection, user_id = session["user_id"], training= False)
 
-            if top10 is None:
-                return render_template("error_page.html")
-            
+            if not top10:
+                flash("No restaurants found in that area. Try a larger distance.", "info")
+                return render_template("submission.html")
+
             session["suggestions"] = top10
             session["index"] = 0
                 
             return redirect(url_for("submission.show_restaurant"))
         
 
-    except Exception as e:
-        print(f"Error: {e}")
-        return render_template("error_page.html")
+    except PlacesAPIError:
+        return show_error("We couldn't get restaurants from Google right now. Please try again in a minute.", 502)
+
+    except Exception:
+        return show_error()
 
     finally:
         if 'connection' in locals():
@@ -226,9 +250,8 @@ def show_restaurant():
         
         return render_template("display_restaurant.html", displayed_restaurant = restaurant_to_display, training = session.get("training", False))
     
-    except Exception as e:
-        print(f"Error: {e}")
-        return render_template("error_page.html")
+    except Exception:
+        return show_error()
         
 
 
@@ -243,8 +266,6 @@ def process_response():
     
     
     connection = data_functions.get_connection("prod")
-
-    session["index"] = session.get("index", 0) + 1      #Increment index to next restaurant
 
     #Retrieve all necessary restaurant information
     response = request.form.get("response")
@@ -274,7 +295,10 @@ def process_response():
 
         #Saving cuisine
         cuisine_data.upsert_cuisine_stats(connection, cuisine, int(response), session["user_id"])
-    
+
+        #Save all three together, then move on. If any failed, nothing is saved and the user can retry
+        connection.commit()
+        session["index"] = session.get("index", 0) + 1
 
 
         #Continue to show suggested restaurants
@@ -284,25 +308,29 @@ def process_response():
         #All restaurants has been shown
         else:
             if "training" in session:
-                flash("Training complete. Recommendations will improve as you continue using the app.", "success")
-
-                ml_model.train_save_model(connection, session["user_id"], coldstart=True, prod_mode=True)
                 session.pop("training", None)
+                trained = ml_model.train_save_model(connection, session["user_id"], coldstart=True, prod_mode=True)
+
+                #If it could not train, the next page explains why
+                if trained:
+                    flash("Training complete. Recommendations will improve as you continue using the app.", "success")
+
                 return redirect(url_for("submission.user_submission"))
             
             #ORDER: name, dinein, takeout, vegan, price, cuisine, rating, rating count, opening, drive, acceptance
-            reccent_10_tuple = data_functions.join_10_restaurant(connection, user_id = session["user_id"])[::-1]
             suggestions = session["suggestions"]
+            recent_restaurants = data_functions.join_recent_restaurants(connection, session["user_id"], len(suggestions))[::-1]
 
             #Stores all data for front end
             full_summary = []
             
             #Combines important feature data with acceptance probability
-            for x in range(10):
-                restaurant = list(reccent_10_tuple[x])      #Retrieve individual restaurant 
+            for x in range(len(suggestions)):
+                restaurant = list(recent_restaurants[x])      #Retrieve individual restaurant 
 
-                probability = suggestions[x][1]*100
-                restaurant.append(round(probability, 2))        #Convert probability to percentage
+                #Convert probability to percentage (None if there was no model yet)
+                probability = suggestions[x][1]
+                restaurant.append(None if probability is None else round(probability * 100, 2))
 
                 restaurant[4] = num_to_price.get(restaurant[4], "N/A")     #Replace pricing number w '$'
 
@@ -319,9 +347,10 @@ def process_response():
 
             return render_template("summary.html", displayed_restaurants = suggested_restaurant)
         
-    except Exception as e:
-        print(f"Error: {e}")
-        return render_template("error_page.html")
+    except Exception:
+        #Go back to the same restaurant so the rating can be retried
+        more_to_rate = session.get("index", 0) < len(session.get("suggestions", []))
+        return show_error(back="submission.show_restaurant" if more_to_rate else "submission.user_submission")
 
     finally:
         if 'connection' in locals():
@@ -366,9 +395,8 @@ def statistics():
         
         return render_template("stats.html", frontend_data = frontend_data)
     
-    except Exception as e:
-        print(f"Error: {e}")
-        return render_template("error_page.html")
+    except Exception:
+        return show_error()
 
     finally:
         if connection:
@@ -397,15 +425,15 @@ def delete_user():
             cuisine_data.delete_cuisines(connection, user_id)
             user_model_data.delete_user_model(connection, user_id)
             user_data.delete_user(connection, user_id)
+            connection.commit()     #All four deletes succeed together or not at all
             session.clear()
             flash("Account successfully deleted", "success")
         else:
             flash("Incorrect password", "error")
             return redirect(url_for("submission.delete_user"))
 
-    except Exception as e:
-        print(f"Error deleting user: {e}")
-        return render_template("error_page.html")
+    except Exception:
+        return show_error()
 
     finally:
         if connection:

@@ -5,65 +5,61 @@ import random
 from dotenv import load_dotenv
 load_dotenv()
 
+#Returns [({restaurant}, acceptance probability)], or just [{restaurant}] when training.
+#The list is shorter than 10, or empty, when Google finds few restaurants.
 def get_recs(lat, long, distance, model, scaler, connection, user_id, training):
 
-    #(1) Grab location/distance from user
-    response = api_function.use_api(lat, long, distance)      
-    #(2) Check if valid response
-    if response.status_code == 200:
+    #(1) Search Google. Raises PlacesAPIError if it fails
+    feature_data = api_function.search_restaurants(lat, long, distance)
 
-        #(3) Converts to json            
-        data = response.json()
+    if training:
+        return random.sample(feature_data, min(10, len(feature_data)))
 
-        #(4) Extract all raw feature data
-        feature_data = api_function.extract_api_data(data)        
+    if not feature_data:
+        return []
 
-        #(5) Clean data (remove name/id from feature data)
-        clean_feature_data = []        
-        for place_dict in feature_data:
+    #(2) No model yet (not enough variety in the ratings), so suggest at random without a probability
+    if model is None:
+        random_sample = random.sample(feature_data, min(10, len(feature_data)))
+        return [(restaurant, None) for restaurant in random_sample]
 
-                dine_in = place_dict["dineIn"]
-                takeout = place_dict["takeout"]
-                vegan = place_dict["vegan"]
-                price_level = place_dict["price_level"]
-                cuisine = place_dict["cuisine"]
-                rating = place_dict["rating"]
-                rating_count = place_dict["rating_count"]
-                open = place_dict["is_open"]
-                drive = place_dict["drive_time"]
+    #(3) Clean data (remove name/id from feature data)
+    clean_feature_data = []
+    for place_dict in feature_data:
 
-                restaurnt = [dine_in, takeout, vegan, price_level, cuisine, rating, rating_count, open, drive, "response_placeholder"]
-                clean_feature_data.append(restaurnt)
-                
-        if not training:
-            #(6) Get frequency dictionary of all cuisine_stats
-            frequency_dict = api_function.find_frequency(connection, user_id)        
+        dine_in = place_dict["dineIn"]
+        takeout = place_dict["takeout"]
+        vegan = place_dict["vegan"]
+        price_level = place_dict["price_level"]
+        cuisine = place_dict["cuisine"]
+        rating = place_dict["rating"]
+        rating_count = place_dict["rating_count"]
+        open = place_dict["is_open"]
+        drive = place_dict["drive_time"]
 
-            #(7) insert frequency into feature data
-            features, unused = api_function.insert_frequency(clean_feature_data, frequency_dict) 
+        restaurnt = [dine_in, takeout, vegan, price_level, cuisine, rating, rating_count, open, drive, "response_placeholder"]
+        clean_feature_data.append(restaurnt)
 
-            #(8) Scale all feature data so no over dominating feature       
-            scaled_features = scaler.transform(features)    
+    #(4) Get frequency dictionary of all cuisine_stats
+    frequency_dict = api_function.find_frequency(connection, user_id)
 
-            #(9) Predict probability of rejection/acceptance
-            prob = model.predict_proba(scaled_features)
+    #(5) Insert frequency into feature data
+    features, unused = api_function.insert_frequency(clean_feature_data, frequency_dict)
 
-            #(10) Pair restaurant with ACCEPTANCE probability; sort from highest to lowest
-            sorted_restaurant_prob = sorted(zip(feature_data, prob[:, 1]), key=lambda x: x[1], reverse=True)        
+    #(6) Scale all feature data so no over dominating feature
+    scaled_features = scaler.transform(features)
 
-            #(11) Extract highest probability restaurant; select 5 random restaurants for exploration
-            top5 = sorted_restaurant_prob[:5]
-            bottom15 = sorted_restaurant_prob[5:len(sorted_restaurant_prob)]
-            random_5_sample = random.sample(bottom15, min(5, len(bottom15)))
-            top10 = top5 + random_5_sample
-            random.shuffle(top10)
+    #(7) Predict probability of rejection/acceptance
+    prob = model.predict_proba(scaled_features)
 
-            #[({feature data}, acceptance probability)]
-            return top10
-        
-        else:
-            random_sample = random.sample(feature_data, 10)
-            return random_sample
-    
-    else:
-         return response.status_code
+    #(8) Pair restaurant with ACCEPTANCE probability; sort from highest to lowest
+    sorted_restaurant_prob = sorted(zip(feature_data, prob[:, 1]), key=lambda x: x[1], reverse=True)
+
+    #(9) Extract highest probability restaurant; select 5 random restaurants for exploration
+    top5 = sorted_restaurant_prob[:5]
+    bottom15 = sorted_restaurant_prob[5:]
+    random_5_sample = random.sample(bottom15, min(5, len(bottom15)))
+    top10 = top5 + random_5_sample
+    random.shuffle(top10)
+
+    return top10

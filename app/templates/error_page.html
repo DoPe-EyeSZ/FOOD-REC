@@ -1,4 +1,4 @@
-{% extends "logged_in_base.html" %}
+{% extends "logged_in_base.html" if session.get("user_id") else "logged_out_base.html" %}
 
 {% block title %}
 Error
@@ -7,7 +7,9 @@ Error
 {% block content %}
 <h1>Oops! Something Went Wrong</h1>
 
-<p>We encountered an error while processing your request.</p>
+<p>{{ message or "We encountered an error while processing your request. Please try again." }}</p>
+
+<p><a href="{{ url_for(back) }}" class="btn-back">Go back</a></p>
 
 
 {% endblock %}

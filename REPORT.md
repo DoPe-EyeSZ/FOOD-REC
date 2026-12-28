@@ -1,8 +1,8 @@
 # Project Report
 
-Results, the December 2026 post-mortem, and a running log of resume material.
+Results, the December 2026 post-mortem and reliability fixes, and a running log of resume material.
 
-**Stack:** Python 3.12, Flask, scikit-learn, PostgreSQL, Google Places API (New), Jinja2/JavaScript, gunicorn. Previously hosted on Render. _Planned: Docker, AWS, GitHub Actions._
+**Stack:** Python 3.12, Flask, scikit-learn, PostgreSQL, Google Places API (New), Jinja2/JavaScript, gunicorn. Previously hosted on Render. _Planned: a new host and GitHub Actions; Docker is optional._
 
 ## Post-mortem: app would not run locally (2026-12-27)
 
@@ -27,8 +27,70 @@ Two separate faults. The second was hidden until the first was fixed.
 - **Fix:** removed both fields from `api/api_function.py`. No useful filtering was lost: the minimum rating was 0 and every price level was allowed.
 - **Prevention:**
   - Send only documented fields.
-  - Log Google's real error and show a helpful message (_planned, Phase 2_).
-  - Test the failure path with a fake Google response (_planned, Phase 4_).
+  - Log Google's real error and show a helpful message (done, see [Phase 1](#1-google-timeout-and-error-message)).
+  - Test the failure path with a fake Google response (_automated test planned_).
+
+## Reliability fixes (Phase 1, 2026-12-28)
+
+**In one sentence:** the app worked when everything went right, but crashed or gave a false result when Google, the database or a user's answers did something unusual.
+
+Each bug was reproduced on the original code first, then the same check was run on the fixed code. The checks used a temporary database and a fake Google response. They are not saved as automated tests yet, and no live Google search was made.
+
+| Situation | Before | After |
+|---|---|---|
+| Google rejects a search | Moved on to a broken restaurant page | Clear message, real error in the log |
+| Google never answers | Could wait forever | Gives up after a few seconds, clear message |
+| 4 restaurants nearby | Summary crashed | Summary shows 4 |
+| 0 restaurants nearby | Generic error page | "Try a larger distance" |
+| 30 identical answers | Training crashed; user had to rate 30 more | User carries on with random suggestions |
+| Database fails while deleting an account | "Account successfully deleted", but the account remained | Error page, nothing deleted |
+| Accuracy calculation | 75.5% (inflated) | 72.7% (honest) |
+
+### 1. Google timeout and error message
+
+- **Problem:** the request had no time limit. When Google returned an error, `get_recs` returned the error *number* where the route expected a *list of restaurants*, so the app broke later with a confusing message.
+- **Fix:** `use_api` allows 3 seconds to connect and 6 seconds for a response. `search_restaurants` turns every failure into one error type, `PlacesAPIError`. The route logs Google's own message and shows the user a simple one.
+- **Why those numbers:** cold start makes three calls in a row, about 27 seconds at worst, and gunicorn stops a request after 30 by default.
+- **Trade-off:** if one of the three cold start calls fails, the whole page fails and the user tries again. This is simple, but repeats the calls that worked.
+- **Where:** `api/api_function.py`, `ML/reccomendation.py`
+
+### 2. Too few restaurants
+
+- **Problem:** the code assumed there were always enough results. Cold start always picked 10 per city, the summary always read 10 rows, and Google leaves out the results field completely when nothing matches.
+- **Fix:** use however many restaurants exist. Places without a driving route are skipped, because the model needs a drive time.
+- **Where:** `ML/reccomendation.py`, `api/api_function.py`, `app/routes/submission.py`
+
+### 3. Training when every answer is the same
+
+- **Problem:** a model learns the difference between Try and Pass, so it cannot train with only one of them. Even 29 Pass and 1 Try was unsafe: it could crash or save a meaningless accuracy.
+- **Fix:** train only with at least 10 ratings, including 2 of each answer. Until then, the user gets random nearby suggestions and a message explaining why. The app tries again on each visit to the search page.
+- **Why random suggestions:** asking for 30 more ratings costs three more Google calls and could repeat forever for someone who passes on everything.
+- **Where:** `can_train` in `ML/ml_model.py`, `app/routes/submission.py`
+
+### 4. Hidden database errors
+
+- **Problem:** every database function caught its own errors, printed them and carried on. The route never knew anything had failed, so it could report success.
+- **Fix, part 1:** database functions no longer catch errors. The error reaches the route, which logs it and shows an error page with a failure status code.
+- **Fix, part 2:** related changes are now one **transaction**: they all save or none do. A rating writes to three tables, and deleting an account clears four. Before, a failure in the middle left half-finished data.
+- **Also:** if saving a rating fails, the user stays on the same restaurant and can retry.
+- **Rule to remember:** functions in `data/` never commit. The caller commits once everything has worked.
+- **Where:** all of `data/`, `app/routes/submission.py`
+
+### 5. Data leak in the accuracy calculation
+
+- **Problem:** the model uses "how often you accept this cuisine" as an input. That share was calculated from *all* ratings, including the ones used to test the model, so the test contained hints about its own answers.
+- **Fix:** in each test round, the cuisine shares, the scaling and the model are learned from the training ratings only.
+- **Also changed:** the ratings are now shuffled before testing, because the score depended on storage order. The saved model now learns from all ratings instead of 80%, since testing is done separately.
+- **What it does not change:** the leak made the *score* look better than it was. Accuracy scores already saved stay inflated until each user's model retrains.
+- **Where:** `cross_validate` and `train_save_model` in `ML/ml_model.py`
+
+### Likely interview questions
+
+- **How did you find these?** By asking what happens when each dependency fails or returns less than expected, then making it happen on purpose.
+- **Why not catch errors where they happen?** A database function cannot know what the user should see. The route can, so it decides.
+- **What is a transaction?** A group of changes that all succeed or all get undone.
+- **Why report a lower accuracy?** The higher one was measured with hints from the test data, so it would not hold up on new restaurants.
+- **What would you do next?** Turn these checks into automated tests.
 
 ## Model results
 
@@ -37,11 +99,13 @@ Measured on the 648 ratings in `instance/test_data_backup.db`, all from one test
 | Measure | Result |
 |---|---|
 | Always guessing "pass" | 66.5% |
-| Accuracy as the app calculates it | 75.5% |
-| **Accuracy without data leakage** | **73.1%** |
+| Accuracy with the old, leaky calculation | 75.5% |
+| **Accuracy without data leakage** | **about 73%** |
 | **ROC AUC without data leakage** | **0.75** |
 
-**What the leak is:** the app calculates each cuisine's acceptance share from all ratings, including the ones being tested. The honest number recalculates it from training data only. An earlier 77.4% figure, from 762 ratings, used the leaky method and could not be reproduced from the data in this repo.
+**Why "about":** the score moves with how the ratings are split. The app's fixed split gives 72.7%. Across 40 other random splits it averaged 73.4%, ranging from 72.4% to 75.0%.
+
+**What the leak was:** the app calculated each cuisine's acceptance share from all ratings, including the ones being tested. It was [fixed in Phase 1](#5-data-leak-in-the-accuracy-calculation). An earlier 77.4% figure, from 762 ratings, used the leaky method and could not be reproduced from the data in this repo.
 
 ## Resume log
 
@@ -63,6 +127,9 @@ Updated at the end of every phase. An entry is **Ready** only when the work is f
 
 **Debugging**
 - Restored a failed app by tracing two layered faults: a PostgreSQL lock file corrupted by an unclean shutdown, and an external API rejecting undocumented request fields.
+
+**Reliability (Phase 1)**
+- Made failures safe across the Google Places API and PostgreSQL by adding timeouts, clear error handling and all-or-nothing transactions, fixing a bug that reported a failed account deletion as successful.
 
 ### Waiting on work
 

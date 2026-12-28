@@ -10,6 +10,7 @@ try:
     user_model_data.create_user_models_table(test_connection)
     user_model_data.create_user_models_table(prod_connection)
     test_connection.commit()
+    prod_connection.commit()
 
 
 
