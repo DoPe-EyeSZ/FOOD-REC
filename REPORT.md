@@ -143,6 +143,32 @@ Each attack was tried on the old code first, then on the new code, using a tempo
 - **What does a signed cookie do?** The user can read it but cannot change it without the server noticing.
 - **What was the worst problem?** One user could change shared restaurant data for everyone.
 
+## In my own words (2026-12-28)
+
+My understanding of the main fixes, from explaining them back. Reread this first before an interview.
+
+- **Account deletion:** when a delete failed, the app printed the error in the terminal and carried on, so the site said "Account successfully deleted" while the account was still there. Now an error stops everything and nothing is half-deleted.
+- **Too few restaurants:** the app expected at least 10 restaurants and crashed with fewer. Now it uses 10, or however many there are.
+- **Timeout:** the app kept waiting for Google to respond, with no limit. Now it gives up after a few seconds and tells the user to try again.
+- **Training crash:** a model cannot learn from only one kind of answer. It needs at least 10 ratings, with at least 2 Try and 2 Pass. Until then, suggestions are random.
+- **Security:** users can always change what their browser sends. I cannot stop that, but I control what the server accepts and saves.
+
+### The data leak, step by step
+
+The model could not see the hidden test ratings, but it could see each cuisine's acceptance rate, which included them. It then used that rate while being tested on those same ratings.
+
+Example: I rated three Thai restaurants Pass, Pass and Try, and the Try is hidden for the test.
+
+| | Thai acceptance rate given to the model | Hint? |
+|---|---|---|
+| Before | 1 of 3 = 33% | Yes, the 1 is the hidden answer |
+| After | 0 of 2 = 0% | No |
+
+- **Before:** calculate the rate, hide the test ratings, test.
+- **Now:** hide the test ratings, calculate the rate from what is left, test.
+- **How to spot one:** ask whether an input is calculated from the answers, and whether that happened before the split. Be suspicious of a surprisingly good score.
+- **How it was found:** an AI-assisted code review pointed it out. Measuring again without the leak confirmed it: 75.5% became about 73%.
+
 ## Model results
 
 Measured on the 648 ratings in `instance/test_data_backup.db`, all from one test user.
