@@ -2,7 +2,7 @@
 
 A web app that learns what you like to eat. It finds nearby restaurants, ranks them with a model trained only on your own Try/Pass choices, and keeps learning as you rate more.
 
-**Live demo:** _offline while hosting moves to AWS; new link coming soon_
+**Live demo:** _offline while it moves to a new host; new link coming soon_
 
 ## What it does
 
@@ -22,7 +22,7 @@ Browser -> Flask -> Google Places API   (nearby restaurants)
              +----> PostgreSQL          (accounts, ratings, models)
 ```
 
-_Deployment diagram coming with the AWS release._ For the full request flow, file map and database schema, see [ARCHITECTURE.md](ARCHITECTURE.md).
+For the full request flow, file map and database schema, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Tech stack
 
@@ -33,7 +33,8 @@ _Deployment diagram coming with the AWS release._ For the full request flow, fil
 | Database | PostgreSQL |
 | Frontend | Jinja2, HTML/CSS, JavaScript |
 | External API | Google Places API (New) |
-| Planned | Docker, AWS, GitHub Actions |
+| Security | Flask-WTF (form protection), Flask-Limiter (rate limits) |
+| Planned | GitHub Actions |
 
 ## Results
 

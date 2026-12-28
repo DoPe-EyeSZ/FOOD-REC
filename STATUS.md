@@ -3,7 +3,7 @@
 **Updated:** 2026-12-28 | **Deadline:** 2027-01-03, before the ESP32 project starts on Jan 4
 
 **Goal:** a reliable, live project where Ryan can justify every decision in an interview.
-**Next:** Ryan tries Phase 2 and explains it back. GitHub Actions can start any time.
+**Next:** GitHub Actions, then Phase 3. Phases 1 and 2 are merged into `master`.
 
 ## Done
 
@@ -14,15 +14,16 @@
 - [x] Corrected the model accuracy claim in the docs
 - [x] Gave each doc one purpose
 - [x] Decided against an AWS-heavy plan (see [Decisions](#decisions))
+- [x] Fixed the reliability bugs (Phase 1)
+- [x] Fixed the main security gaps (Phase 2)
 
 ## Priorities
 
-1. Fix what can break or mislead
-2. Close the main security gaps
-3. Improve cold start
-4. Put the site back online
+1. Run tests on every push with GitHub Actions
+2. Improve cold start
+3. Put the site back online
 
-**If time runs short:** cut visual polish first, then Docker. Do not go public without Phase 2.
+**If time runs short:** cut visual polish first, then Docker.
 
 **Out of scope:** a big rewrite or a full frontend redesign.
 
@@ -51,7 +52,7 @@ Merged into `master` on 2026-12-28. What changed and why is in the [report](REPO
 - [x] Commit and merge the branch
 - [ ] Ryan: explain the timeout, training and data leak fixes
 
-**Tests and GitHub Actions**
+**Tests and GitHub Actions (next)**
 - [ ] Ryan: learn the basics of workflows, jobs, steps and triggers
 - [ ] Claude: a few tests with pytest, a fake Google response and a temporary database
 - [ ] Keep the manual database scripts out of the test run
@@ -63,16 +64,17 @@ Merged into `master` on 2026-12-28. What changed and why is in the [report](REPO
 
 ## Phase 2: Security (Dec 30)
 
-Built early, on the `phase-2-security` branch. What changed and why is in the [report](REPORT.md#security-fixes-phase-2-2026-12-28).
+Merged into `master` on 2026-12-28. What changed and why is in the [report](REPORT.md#security-fixes-phase-2-2026-12-28).
 
 - [x] Add form protection (CSRF)
 - [x] Check inputs on the server, including location, distance and ratings
 - [x] Stop trusting restaurant details sent by the browser
 - [x] Set secure cookie options
 - [x] Upgrade Flask, Werkzeug, requests, gunicorn and python-dotenv, then recheck the app
-- [ ] Ryan: install the new packages and try the app
+- [x] Ryan: install the new packages
+- [x] Commit and merge the branch
+- [ ] Ryan: try the security tests in the browser
 - [ ] Ryan: explain each fix back
-- [ ] Commit and merge the branch
 
 **Done when:** forged or invalid requests are rejected, and the app still works.
 

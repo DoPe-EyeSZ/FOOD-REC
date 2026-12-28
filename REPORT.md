@@ -17,7 +17,7 @@ Two separate faults. The second was hidden until the first was fixed.
   - Shut Windows down normally, and check the PostgreSQL service first when the database is unreachable.
   - Keep regular `pg_dump` backups.
   - Never remove `postmaster.pid` while PostgreSQL is running.
-  - Add a database health check to the Docker setup.
+  - Add a database health check (_planned, Phase 4_).
 
 ### 2. Google rejected every search
 
@@ -187,21 +187,21 @@ Updated at the end of every phase. An entry is **Ready** only when the work is f
 
 ### Waiting on work
 
-**Docker (Phase 1)**
-- Containerized the app and PostgreSQL with Docker Compose, replacing [X] setup steps with one command.
-- _Measure: image size, setup steps before and after._
+**Automated testing (GitHub Actions)**
+- Added automated tests that run on every push with GitHub Actions, covering [what they check].
+- _Measure: number of tests, time per run._
 
-**Cold-start experience (Phase 2)**
+**Cold-start experience (Phase 3)**
 - Redesigned onboarding with loading and progress feedback, [measured result].
 - _Measure: loading time, share of new users who finish all 30 ratings._
 
-**AWS (Phase 3)**
-- Deployed the containers to AWS EC2 with HTTPS and least-privilege access, running at $[X] a month.
+**Hosting (Phase 4)**
+- Deployed the app to [host] with HTTPS and a health check, running at $[X] a month.
 - _Measure: monthly cost, typical and slowest response times._
 
-**CI/CD (Phase 4)**
-- Automated testing, image builds and deployment with GitHub Actions and Amazon ECR, cutting release time from [X] to [X] minutes.
-- _Measure: release time before and after, number of tests._
+**Docker (Phase 4, optional)**
+- Containerized the app and PostgreSQL with Docker Compose, replacing [X] setup steps with one command.
+- _Measure: image size, setup steps before and after._
 
 ### Entry template
 
