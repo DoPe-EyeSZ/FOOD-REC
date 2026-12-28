@@ -50,7 +50,7 @@ Merged into `master` on 2026-12-28. What changed and why is in the [report](REPO
 - [x] Ryan: try the app once with real Google searches
 - [x] Ryan: explain the account deletion and too-few-restaurants fixes
 - [x] Commit and merge the branch
-- [ ] Ryan: explain the timeout, training and data leak fixes
+- [x] Ryan: explain the timeout, training and data leak fixes
 
 **Tests and GitHub Actions (next)**
 - [ ] Ryan: learn the basics of workflows, jobs, steps and triggers
@@ -73,8 +73,8 @@ Merged into `master` on 2026-12-28. What changed and why is in the [report](REPO
 - [x] Upgrade Flask, Werkzeug, requests, gunicorn and python-dotenv, then recheck the app
 - [x] Ryan: install the new packages
 - [x] Commit and merge the branch
-- [ ] Ryan: try the security tests in the browser
-- [ ] Ryan: explain each fix back
+- [x] Ryan: try the security tests in the browser
+- [x] Ryan: explain each fix back
 
 **Done when:** forged or invalid requests are rejected, and the app still works.
 
