@@ -104,6 +104,18 @@
     background-color: #e9ecef;
 }
 
+.nav-form {
+    margin: 0;
+}
+
+/* Makes the Logout button look like the links next to it */
+.nav-button {
+    border: none;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+}
+
 .nav-link-danger {
     color: #dc3545;
 }
@@ -391,6 +403,14 @@
     max-width: 1200px;
     margin: 40px auto;
     padding: 0 20px;
+}
+
+.stats-empty {
+    text-align: center;
+}
+
+.stats-empty p {
+    margin-bottom: 20px;
 }
 
 .stats-title {

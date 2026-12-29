@@ -6,6 +6,7 @@ import requests
 from api import api_function
 from data import data_functions, user_data
 from ML import ml_model
+from app import limiter
 
 
 def count(db, table):
@@ -35,7 +36,7 @@ def test_signup_then_logout_then_login(browser, db):
     assert browser.signup().location == "/user_submission"
     assert count(db, "users") == 1
 
-    browser.get("/logout")
+    browser.post("/logout", token_page="/preferences")
     assert browser.get("/statistics").location == "/login"
 
     login = browser.post("/login", token_page="/login", username="ryan", password="password123")
@@ -43,7 +44,7 @@ def test_signup_then_logout_then_login(browser, db):
 
 
 def test_wrong_password_does_not_log_in(user):
-    user.get("/logout")
+    user.post("/logout", token_page="/delete_user")
 
     user.post("/login", token_page="/login", username="ryan", password="wrong-password")
 
@@ -84,6 +85,37 @@ def test_failed_account_deletion_keeps_everything(user, db, monkeypatch):
     assert response.status_code == 500
     assert count(db, "users") == 1
     assert count(db, "user_interactions") == 2      # The earlier deletes were undone
+
+
+def test_only_the_logout_button_logs_out(user):
+    user.get("/logout")
+    assert user.get("/statistics").status_code == 200       # Still logged in
+
+    user.post("/logout", token_page="/delete_user")
+    assert user.get("/statistics").location == "/login"
+
+
+def test_home_page_sends_a_logged_in_user_to_the_app(user):
+    assert user.get("/").location == "/user_submission"
+
+
+def test_only_password_attempts_count_toward_the_delete_limit(user, monkeypatch):
+    limiter.reset()
+    monkeypatch.setattr(limiter, "enabled", True)
+
+    def attempt():      # Opens the page, then submits a wrong password
+        return user.post("/delete_user", token_page="/delete_user", password="wrong").status_code
+
+    assert [attempt() for _ in range(6)] == [302] * 5 + [429]
+    assert user.get("/delete_user").status_code == 200
+
+
+def test_statistics_page_explains_when_there_is_no_data(user, db):
+    assert "No data yet" in user.get("/statistics").text
+
+    add_ratings(db, [1, 0])
+    page = user.get("/statistics").text
+    assert "No data yet" not in page and "Restaurants Reviewed" in page
 
 
 # ---------- Security ----------

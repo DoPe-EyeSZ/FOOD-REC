@@ -3,20 +3,22 @@
 **Updated:** 2026-12-29 | **Deadline:** 2027-01-03, before the ESP32 project starts on Jan 4
 
 **Goal:** a reliable, live project where Ryan can justify every decision in an interview.
-**Next:** Ryan tries the new preferences form, then the restaurant cards. Phases 1 and 2 and the automated tests are merged into `master`.
+**Next:** merge the preferences form into `dev`, then the restaurant cards. Phases 1 and 2 and the automated tests are merged into `master`.
 
 ## Pick up here
 
-**Where things are (2026-12-29):** the preferences form and ranking are built on the `phase-3-cold-start` branch, but **not committed yet**. All 51 tests pass. It has not been tried with real Google searches.
+**Where things are (2026-12-29):** the preferences form is pushed on `phase-3-cold-start`, and Ryan tried it with real searches. The fixes from that trial are **not committed yet**. All 55 tests pass.
 
-1. [ ] Ryan: run `python run.py`, sign up with a **new** account (existing ones skip the form), and check:
-    - Statistics and Fetch Suggestions are hidden until the form is done
-    - Submitting with no cuisines shows an error
-    - A search shows the selected cuisines when there are some nearby
-2. [ ] Ryan: explain why the 2 extra Try ratings are added during the calculation, not saved in `cuisine_stats`
-3. [ ] Commit, push, and open a pull request into `dev`
-4. [ ] Next piece: restaurant cards (address and "vegan" label)
-5. [ ] Ryan: delete the merged branches `add-tests`, `phase-1-reliability-fixes` and `phase-2-security`
+**Fixed after the trial:**
+- Statistics shows "No data yet" instead of a blank page
+- Only wrong passwords count toward the account deletion limit (5 per hour), not opening the page
+- Only the Logout button logs out, not opening or reloading `/logout`
+- The home page sends a logged-in user to the app instead of showing the login form
+
+1. [ ] Ryan: try the fixes, then commit and push
+2. [ ] Ryan: open a pull request into `dev` and merge it when it is green
+3. [ ] Next piece: restaurant cards (address and "vegan" label), on a new branch from `dev`
+4. [ ] Ryan: delete the merged branches `add-tests`, `phase-1-reliability-fixes` and `phase-2-security`
 
 **To run the tests:** `python -m pytest -v`
 
@@ -158,7 +160,6 @@ New users fill in one short form instead of rating 30 restaurants, then go strai
 
 - [ ] UI makeover, after the site is online
 - [ ] Let users edit their preferences later
-- [ ] Logging out uses a plain link, so another site could log a user out (low risk)
 - [ ] Plan a scikit-learn upgrade, since saved models depend on its version
 - [ ] Optional AWS exercise: scheduled `pg_dump` to a private S3 bucket, with upload-only access, 30-day cleanup and a tested restore
 - [ ] Automatic deployment after tests pass

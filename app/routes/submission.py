@@ -145,13 +145,20 @@ def login():
                     connection.close()
 
     else:
+        if "user_id" in session:
+            return redirect(url_for("submission.user_submission"))
 
         return render_template("login.html")
 
 
-@submission.route("/logout", methods = ["GET"])
-@limiter.limit("5 per minute")
+#Only the Logout button (a form post) logs out. Opening or reloading /logout does nothing,
+#because browsers can load an address by themselves
+@submission.route("/logout", methods = ["GET", "POST"])
+@limiter.limit("5 per minute", methods=["POST"])
 def logout():
+    if request.method == "GET":
+        return redirect(url_for("submission.login"))
+
     if "user_id" in session:
         session.clear()
         flash("Logout Successful", "success")
@@ -498,8 +505,9 @@ def statistics():
         
     
 
+#Only password attempts count toward the limit, not opening the page
 @submission.route("/delete_user", methods=["GET", "POST"])
-@limiter.limit("3 per hour")
+@limiter.limit("5 per hour", methods=["POST"])
 def delete_user():
     if "user_id" not in session:
         return redirect(url_for("submission.login"))
