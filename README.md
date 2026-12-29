@@ -7,7 +7,7 @@ A web app that learns what you like to eat. It finds nearby restaurants, ranks t
 ## What it does
 
 - **Personal model per user:** your ratings never affect anyone else's rankings.
-- **Quick start for new users:** rate 30 restaurants to train your first model.
+- **Quick start for new users:** pick the cuisines and price range you like. After 20 ratings, your own model takes over.
 - **Suggestions near you:** each search shows your top 5 matches plus 5 random picks, so it keeps discovering new tastes.
 - **Keeps learning:** the model retrains after every 50 new ratings.
 - **Your stats:** see which cuisines you are shown and accept most.

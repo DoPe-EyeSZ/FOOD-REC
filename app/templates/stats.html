@@ -8,6 +8,13 @@ Your Stats
 <div class="stats-container">
     <h1 class="stats-title">Your Statistics</h1>
 
+    {% if not frontend_data["all_interaction_len"] %}
+    <div class="stats-empty">
+        <h2>No data yet</h2>
+        <p>Rate a few restaurants and your statistics will show up here.</p>
+        <a href="{{ url_for('submission.user_submission') }}" class="btn-back">Find restaurants</a>
+    </div>
+    {% else %}
     <div class="stats-row">
         <div class="stats-column">
             {% if frontend_data["all_cuisine_len"] or frontend_data["all_interaction_len"] %}
@@ -68,5 +75,6 @@ Your Stats
             {% endif %}
         </div>
     </div>
+    {% endif %}
 </div>
 {% endblock %}

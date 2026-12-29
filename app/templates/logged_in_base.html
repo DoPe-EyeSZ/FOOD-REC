@@ -13,11 +13,17 @@
 
     <nav class="navbar">
         <div class="nav-left">
+            {# Hidden until the setup form is done #}
+            {% if session.get("setup_done") %}
             <a href="{{url_for('submission.statistics')}}" class="nav-link">Statistics</a>
             <a href="{{url_for('submission.user_submission')}}" class="nav-link">Fetch Suggestions</a>
+            {% endif %}
         </div>
         <div class="nav-right">
-            <a href="{{url_for('submission.logout')}}" class="nav-link">Logout</a>
+            <form action="{{ url_for('submission.logout') }}" method="POST" class="nav-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="nav-link nav-button">Logout</button>
+            </form>
             <a href="{{url_for('submission.delete_user')}}" class="nav-link nav-link-danger">Delete Account</a>
         </div>
     </nav>
