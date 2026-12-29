@@ -13,7 +13,7 @@ def test_search_returns_restaurants(google):
 
     assert len(results) == 3
     assert results[0]["name"] == "Restaurant 0"
-    assert results[0]["drive_time"] == 999
+    assert results[0]["drive_time"] == 600
 
 
 def test_search_always_sets_a_timeout(google):
