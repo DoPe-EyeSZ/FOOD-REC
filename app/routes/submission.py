@@ -5,7 +5,7 @@ from flask import Blueprint, current_app, redirect, url_for, render_template, re
 from werkzeug.security import generate_password_hash, check_password_hash
 
 #Data functions
-from data import data_functions, interact_data, cuisine_data, user_data, restaurant_data, user_model_data
+from data import data_functions, interact_data, cuisine_data, user_data, restaurant_data, user_model_data, preference_data
 
 #ML functions
 from ML import reccomendation, ml_model
@@ -23,8 +23,9 @@ load_dotenv()
 
 submission = Blueprint("submission", __name__, template_folder="templates")
 
-COLD_START_RATINGS = 30
+COLD_START_RATINGS = 20     #Suggestions follow the setup form until a user has this many ratings
 MAX_DISTANCE_MILES = 30
+PRICE_LABELS = {5: "Free", 4: "$", 3: "$$", 2: "$$$", 1: "$$$$"}
 
 
 #Logs the full error for us; the user only sees a safe message. Call from an except block
@@ -65,6 +66,36 @@ def read_search_form(form):
         return lat, lng, miles
 
     return None
+
+
+#Returns (cuisines, price level, vegetarian), or None if the form is incomplete or was edited
+def read_preferences_form(form):
+    cuisines = form.getlist("cuisines")
+    price_level = form.get("price_level", "")
+
+    if not cuisines or any(cuisine not in preference_data.CUISINES for cuisine in cuisines):
+        return None
+    if price_level not in [str(level) for level in preference_data.PRICE_RANGES]:
+        return None
+
+    return sorted(set(cuisines)), int(price_level), 1 if form.get("vegetarian") == "1" else 0
+
+
+def create_tables(connection):
+    user_model_data.create_user_models_table(connection)
+    interact_data.create_interact_table(connection)
+    cuisine_data.create_cuisine_table(connection)
+    preference_data.create_preferences_table(connection)
+    connection.commit()
+
+
+#New users fill in the setup form first. Users from before the form skip it if they have a model.
+#The answer is also kept in the session, so the page menu knows which links to show
+def setup_done(connection):
+    done = (preference_data.fetch_preferences(connection, session["user_id"]) is not None
+            or user_model_data.fetch_model_data(connection, session["user_id"]) is not None)
+    session["setup_done"] = done
+    return done
 
 
 #Returns a message for the user if the signup details are not allowed, otherwise None
@@ -187,6 +218,43 @@ def signup():
 
 
 
+@submission.route("/preferences", methods = ["POST", "GET"])
+@limiter.limit("20 per minute")
+def preferences():
+    if "user_id" not in session:
+        return redirect(url_for("submission.login"))
+
+    connection = data_functions.get_connection("prod")
+    try:
+        create_tables(connection)
+
+        if setup_done(connection):
+            return redirect(url_for("submission.user_submission"))
+
+        status = 200
+        if request.method == "POST":
+            answers = read_preferences_form(request.form)
+
+            if answers:
+                preference_data.save_preferences(connection, session["user_id"], *answers)
+                connection.commit()
+                session["setup_done"] = True
+                flash("Preferences saved. Now let's find some restaurants.", "success")
+                return redirect(url_for("submission.user_submission"))
+
+            flash("Please select at least one cuisine and a price range.", "error")
+            status = 400
+
+        return render_template("preferences.html", cuisines=preference_data.CUISINES,
+                               price_ranges=preference_data.PRICE_RANGES), status
+
+    except Exception:
+        return show_error()
+
+    finally:
+        connection.close()
+
+
 @submission.route("/user_submission", methods = ["POST", "GET"])
 @limiter.limit("20 per hour")
 def user_submission():
@@ -195,42 +263,31 @@ def user_submission():
 
     connection = data_functions.get_connection("prod")
     try:
-        
-        user_model_data.create_user_models_table(connection)
-        interact_data.create_interact_table(connection)
-        cuisine_data.create_cuisine_table(connection)
-        connection.commit()
+        create_tables(connection)
+
+        if not setup_done(connection):
+            return redirect(url_for("submission.preferences"))
+
+        user_preferences = preference_data.fetch_preferences(connection, session["user_id"])
 
         #For after user logs in
         if request.method == "GET":     
             curr_interactions = interact_data.fetch_user_interactions(connection, session["user_id"])
             model_row = user_model_data.fetch_model_data(connection, session["user_id"])
             
-            #Cold start: too few ratings, or never finished the first round
-            if len(curr_interactions) < 10 or (model_row is None and len(curr_interactions) < COLD_START_RATINGS):
-                suggestions = reccomendation.get_recs(34.0961, -118.1058, 5, None, None, connection, session["user_id"], True)
-                suggestions += reccomendation.get_recs(40.6815, -73.8365, 5, None, None, connection, session["user_id"], True)
-                suggestions += reccomendation.get_recs(37.3394, -121.8950, 5, None, None, connection, session["user_id"], True)
+            #Train the first model at 20 ratings, then again after 50 or more new ones
+            if model_row is None:
+                should_train = len(curr_interactions) >= COLD_START_RATINGS
+            else:
+                should_train = len(curr_interactions) - model_row[4] >= 50
 
-                if not suggestions:
-                    raise PlacesAPIError("Google returned no restaurants for any cold start location")
-
-                flash(f"Help us personalize your suggestions by rating {len(suggestions)} restaurants.", "info")
-
-                session["suggestions"] = suggestions
-                session["index"] = 0
-                session["training"] = True
-
-                return redirect(url_for("submission.show_restaurant"))
-
-
-            #Train if there is no model yet, or after 50 or more new interactions
-            if model_row is None or (len(curr_interactions) - model_row[4]) >= 50:
-                trained = ml_model.train_save_model(connection, session.get("user_id"), coldstart=False, prod_mode=True)
+            if should_train:
+                liked = user_preferences["liked"] if user_preferences else None
+                trained = ml_model.train_save_model(connection, session["user_id"], coldstart=False, prod_mode=True, liked=liked)
 
                 if trained is None:
                     flash("Your answers have been almost all the same, so we can't tell what you like yet. "
-                          "Suggestions will be random until you have at least two Try and two Pass ratings.", "info")
+                          "Suggestions will follow your preferences until you have at least two Try and two Pass ratings.", "info")
 
 
             return render_template("submission.html")
@@ -248,7 +305,7 @@ def user_submission():
             #Load model
             model, scaler = user_model_data.load_user_model(connection, session["user_id"])
 
-            top10 = reccomendation.get_recs(lat, lng, max_distance, model, scaler, connection, user_id = session["user_id"], training= False)
+            top10 = reccomendation.get_recs(lat, lng, max_distance, model, scaler, connection, session["user_id"], user_preferences)
 
             if not top10:
                 flash("No restaurants found in that area. Try a larger distance.", "info")
@@ -256,7 +313,6 @@ def user_submission():
 
             session["suggestions"] = top10
             session["index"] = 0
-            session.pop("training", None)
                 
             return redirect(url_for("submission.show_restaurant"))
         
@@ -287,20 +343,12 @@ def show_restaurant():
     if index >= len(suggestions):
         return redirect(url_for("submission.user_submission"))
 
-    num_to_price = {5: "$", 4: "$$", 3: "$$$", 2: "$$$$", 1: "$$$$$"}
-    
     try:
-        if "training" in session:
-            restaurant_to_display = dict(suggestions[index])     #Copy, so the saved values stay unformatted
-            restaurant_to_display["cuisine"] = restaurant_to_display["cuisine"].replace("_", " ").title()   #Add proper format
-            restaurant_to_display["price_level"] = num_to_price.get(restaurant_to_display["price_level"], "N/A")    #Add $ signs
-
-        else:
-            restaurant_to_display = dict(suggestions[index][0])
-            restaurant_to_display["cuisine"] = restaurant_to_display["cuisine"].replace("_", " ").title()
-            restaurant_to_display["price_level"] = num_to_price.get(restaurant_to_display["price_level"], "N/A")
+        restaurant_to_display = dict(suggestions[index][0])     #Copy, so the saved values stay unformatted
+        restaurant_to_display["cuisine"] = restaurant_to_display["cuisine"].replace("_", " ").title()   #Add proper format
+        restaurant_to_display["price_level"] = PRICE_LABELS.get(restaurant_to_display["price_level"], "N/A")    #Add $ signs
         
-        return render_template("display_restaurant.html", displayed_restaurant = restaurant_to_display, training = session.get("training", False))
+        return render_template("display_restaurant.html", displayed_restaurant = restaurant_to_display)
     
     except Exception:
         return show_error()
@@ -313,8 +361,6 @@ def process_response():
     if "user_id" not in session:
             return redirect(url_for("submission.login"))
 
-    num_to_price = {5: "$",4: "$$", 3: "$$$", 2: "$$$$", 1: "$$$$$"}
-
     suggestions = session.get("suggestions", [])
     index = session.get("index", 0)
 
@@ -324,7 +370,7 @@ def process_response():
 
     #The browser only sends which restaurant was answered and the answer. Everything else comes
     #from the signed session, so editing the page cannot change a restaurant's details
-    restaurant = suggestions[index] if "training" in session else suggestions[index][0]
+    restaurant = suggestions[index][0]
     response = request.form.get("response")
 
     if response not in ("0", "1"):
@@ -360,16 +406,6 @@ def process_response():
         
         #All restaurants has been shown
         else:
-            if "training" in session:
-                session.pop("training", None)
-                trained = ml_model.train_save_model(connection, session["user_id"], coldstart=True, prod_mode=True)
-
-                #If it could not train, the next page explains why
-                if trained:
-                    flash("Training complete. Recommendations will improve as you continue using the app.", "success")
-
-                return redirect(url_for("submission.user_submission"))
-            
             #ORDER: name, dinein, takeout, vegan, price, cuisine, rating, rating count, opening, drive, acceptance
             recent_restaurants = data_functions.join_recent_restaurants(connection, session["user_id"], len(suggestions))[::-1]
 
@@ -384,7 +420,7 @@ def process_response():
                 probability = suggestions[x][1]
                 restaurant.append(None if probability is None else round(probability * 100, 2))
 
-                restaurant[4] = num_to_price.get(restaurant[4], "N/A")     #Replace pricing number w '$'
+                restaurant[4] = PRICE_LABELS.get(restaurant[4], "N/A")     #Replace pricing number w '$'
 
                 restaurant[5] = restaurant[5].replace("_", " ").title()     #Formalize cuisine display
 
@@ -418,6 +454,11 @@ def statistics():
     
     connection = data_functions.get_connection("prod")
     try:
+        create_tables(connection)
+
+        if not setup_done(connection):
+            return redirect(url_for("submission.preferences"))
+
         frontend_data = {}
 
         all_cuisines = cuisine_data.fetch_all_cuisine(connection, session["user_id"])

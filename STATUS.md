@@ -3,7 +3,22 @@
 **Updated:** 2026-12-29 | **Deadline:** 2027-01-03, before the ESP32 project starts on Jan 4
 
 **Goal:** a reliable, live project where Ryan can justify every decision in an interview.
-**Next:** Phase 3. Phases 1 and 2 and the automated tests are merged into `master`.
+**Next:** Ryan tries the new preferences form, then the restaurant cards. Phases 1 and 2 and the automated tests are merged into `master`.
+
+## Pick up here
+
+**Where things are (2026-12-29):** the preferences form and ranking are built on the `phase-3-cold-start` branch, but **not committed yet**. All 51 tests pass. It has not been tried with real Google searches.
+
+1. [ ] Ryan: run `python run.py`, sign up with a **new** account (existing ones skip the form), and check:
+    - Statistics and Fetch Suggestions are hidden until the form is done
+    - Submitting with no cuisines shows an error
+    - A search shows the selected cuisines when there are some nearby
+2. [ ] Ryan: explain why the 2 extra Try ratings are added during the calculation, not saved in `cuisine_stats`
+3. [ ] Commit, push, and open a pull request into `dev`
+4. [ ] Next piece: restaurant cards (address and "vegan" label)
+5. [ ] Ryan: delete the merged branches `add-tests`, `phase-1-reliability-fixes` and `phase-2-security`
+
+**To run the tests:** `python -m pytest -v`
 
 ## Done
 
@@ -17,6 +32,7 @@
 - [x] Fixed the reliability bugs (Phase 1)
 - [x] Fixed the main security gaps (Phase 2)
 - [x] Tests run on GitHub and must pass before merging
+- [x] Built the preferences form and connected it to ranking and training (not merged yet)
 
 ## Priorities
 
@@ -83,17 +99,17 @@ Merged into `master` on 2026-12-28. What changed and why is in the [report](REPO
 
 New users fill in one short form instead of rating 30 restaurants, then go straight to nearby suggestions. Each step is built and tried on its own.
 
-- [ ] **Preferences form:** select the cuisines they like, a price range, and an optional vegetarian checkbox
-    - [ ] Save the answers in their own table, separate from restaurant ratings
-    - [ ] Hide Statistics and Fetch Suggestions, and block both pages, until the form is done
-    - [ ] Skip the form for users who already have a trained model
-- [ ] **Ranking:** order suggestions by the form answers until the model takes over
-    - [ ] Selected cuisines start high, and all others start in the middle
-    - [ ] The model takes over at 20 ratings, with at least 2 Try and 2 Pass
-- [ ] **Restaurant cards:** show the address, and fix the price and "vegan" labels
+- [x] **Preferences form:** select the cuisines they like, a price range, and an optional vegetarian checkbox
+    - [x] Save the answers in their own table, separate from restaurant ratings
+    - [x] Hide Statistics and Fetch Suggestions, and block both pages, until the form is done
+    - [x] Skip the form for users who already have a trained model
+- [x] **Ranking:** order suggestions by the form answers until the model takes over
+    - [x] Selected cuisines start high, and all others start in the middle
+    - [x] The model takes over at 20 ratings, with at least 2 Try and 2 Pass
+- [ ] **Restaurant cards:** show the address, and fix the "vegan" label (price labels are done)
 - [ ] Loading state while Google searches run
 - [ ] Restaurant cards that work on phones
-- [ ] Tests for each step
+- [ ] Tests for each step (form and ranking are done)
 
 **Price ranges (approximate):** $ is under $10, $$ is $11-30, $$$ is $31-60, $$$$ is over $60. Google sends a category, not dollar amounts.
 
@@ -134,11 +150,14 @@ New users fill in one short form instead of rating 30 restaurants, then go strai
 **New users pick preferences instead of rating 30 restaurants (2026-12-29).**
 
 - It is faster, and their first ratings are for restaurants near them.
-- The form answers are not used as fake restaurant ratings, because the rating, drive time and price would have to be made up. They only set each cuisine's starting value.
+- The form answers are not used as fake restaurant ratings, because the rating, drive time and price would have to be made up. They rank early suggestions and set each cuisine's starting value.
+- Ranking points are a first guess: cuisine up to 3, price up to 2, vegetarian options 1.
+- The form cannot be edited later.
 
 ## Backlog
 
 - [ ] UI makeover, after the site is online
+- [ ] Let users edit their preferences later
 - [ ] Logging out uses a plain link, so another site could log a user out (low risk)
 - [ ] Plan a scikit-learn upgrade, since saved models depend on its version
 - [ ] Optional AWS exercise: scheduled `pg_dump` to a private S3 bucket, with upload-only access, 30-day cleanup and a tested restore

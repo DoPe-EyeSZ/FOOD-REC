@@ -26,19 +26,25 @@ api/api_function.py ----> Google Places API (New), Nearby Search
 1. `submission.html` reads the browser location and posts it with a maximum distance to `/user_submission`.
 2. The route loads the user's saved model and scaler from `user_models`.
 3. Google returns up to 20 nearby places, which are flattened into dicts. Places without a driving route are skipped.
-4. Each cuisine is replaced by the share of that cuisine the user has accepted (0 if never seen).
+4. Each cuisine is replaced by the user's Try rate for it, which starts from the setup form (see [New users](#new-users-cold-start)).
 5. The model scores each place on nine features: dine-in, takeout, vegetarian, price, cuisine share, rating, rating count, open now and drive time.
-6. The top 5 plus up to 5 random others are shuffled and kept in the signed session cookie. With no model yet, up to 10 random places are used.
+6. The top 5 plus up to 5 random others are shuffled and kept in the signed session cookie. With no model yet, places are ranked by the setup form instead.
 7. `/show_restaurant` shows one at a time. Each Try/Pass goes to `/process_response`. The browser sends only the place ID and the answer; the details saved come from the session.
 8. After the last one, `summary.html` compares each choice with the model's prediction.
 
 ### New users (cold start)
 
-With fewer than 10 ratings, or fewer than 30 and no saved model, the user rates up to 30 restaurants: up to 10 from each of three fixed locations in California and New York. This makes three Google calls, one after another, then trains the first model.
+1. After signup, `/preferences` asks for cuisines, a price range and an optional vegetarian preference. The answers are saved in `user_preferences`. Until then, the search and statistics pages redirect to the form and their menu links are hidden.
+2. Suggestions are ranked by a score: cuisine Try rate (up to 3 points), price match (up to 2) and vegetarian options (1, if wanted). It is not a prediction, so the summary shows no percentage.
+3. At 20 ratings, the first model is trained and takes over.
+
+**Starting Try rate:** each cuisine starts with 2 pretend ratings: 2 Try if selected, otherwise 1 Try and 1 Pass. They are added during the calculation, in both training and suggestions, and never saved. Price and vegetarian answers are not given to the model.
+
+Users who had a model before the form existed skip it, and their Try rates use real ratings only (0 if never seen).
 
 ### Training
 
-- **When:** after cold start, then on `GET /user_submission` once there are 50 or more new ratings, or whenever there is no saved model. The page waits for training to finish.
+- **When:** on `GET /user_submission`, at 20 ratings if there is no saved model, then after every 50 or more new ratings. The page waits for training to finish.
 - **Needs:** at least 10 ratings, including 2 Try and 2 Pass. Otherwise training is skipped.
 - **How:** `StandardScaler` + `LogisticRegression`. An 80/20 split and up to 5-fold cross-validation measure accuracy, then the saved model is trained on all ratings.
 - **Where it is kept:** pickled into PostgreSQL, so models survive restarts and the app needs no local disk.
@@ -82,6 +88,7 @@ Tables are created on request with `CREATE TABLE IF NOT EXISTS`; there are no mi
 | `restaurants` | **`place_id`**, `dine_in`, `take_out`, `vegan_option`, `price_level`, `cuisine`, `name`, `created_at` |
 | `user_interactions` | **`id`**, `user_id` → users, `place_id` → restaurants, `rating`, `rating_count`, `is_open`, `drive_time`, `accepted`, `timestamp` |
 | `cuisine_stats` | **`user_id`** → users, **`cuisine`**, `shown`, `accepted` |
+| `user_preferences` | **`user_id`** → users, `cuisines` (list), `price_level`, `vegetarian`, `created_at` |
 | `user_models` | **`user_id`** → users, `model_data`, `scaler_data`, `cv_mean`, `interaction_count`, `trained_at` |
 
 **Bold** = primary key; → = foreign key. Yes/no columns store 0 or 1, and `drive_time` is in seconds. `price_level` runs backwards: 5 = free, 1 = very expensive, 0 = unknown.

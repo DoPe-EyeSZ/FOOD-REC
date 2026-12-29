@@ -3,7 +3,9 @@ import psycopg2
 import pytest
 import requests
 
-from data import user_data
+from api import api_function
+from data import data_functions, user_data
+from ML import ml_model
 
 
 def count(db, table):
@@ -38,7 +40,6 @@ def test_signup_then_logout_then_login(browser, db):
 
     login = browser.post("/login", token_page="/login", username="ryan", password="password123")
     assert login.location == "/user_submission"
-    assert browser.get("/statistics").status_code == 200
 
 
 def test_wrong_password_does_not_log_in(user):
@@ -68,6 +69,7 @@ def test_deleting_an_account_removes_all_its_data(user, db):
     assert count(db, "users") == 0
     assert count(db, "user_interactions") == 0
     assert count(db, "cuisine_stats") == 0
+    assert count(db, "user_preferences") == 0
 
 
 def test_failed_account_deletion_keeps_everything(user, db, monkeypatch):
@@ -128,7 +130,122 @@ def test_invalid_answer_is_not_saved(user, db):
     assert count(db, "user_interactions") == 0
 
 
+# ---------- Preferences form ----------
+
+def submit_preferences(browser, **changes):
+    answers = {"cuisines": ["thai", "mexican"], "price_level": "4", "vegetarian": "1", **changes}
+    return browser.post("/preferences", token_page="/preferences", **answers)
+
+
+def test_new_user_must_fill_in_the_form_first(new_user, google):
+    assert new_user.get("/user_submission").location == "/preferences"
+    assert new_user.get("/statistics").location == "/preferences"
+    assert search(new_user).location == "/preferences"
+    assert google.calls == []
+
+
+def test_menu_links_are_hidden_until_the_form_is_done(new_user):
+    page = new_user.get("/preferences").text
+    assert "Statistics" not in page and "Fetch Suggestions" not in page
+
+    assert submit_preferences(new_user).location == "/user_submission"
+
+    page = new_user.get("/user_submission").text
+    assert "Statistics" in page and "Fetch Suggestions" in page
+    assert new_user.get("/statistics").status_code == 200
+
+
+def test_preferences_are_saved_apart_from_ratings(new_user, db):
+    submit_preferences(new_user)
+
+    with db.cursor() as cursor:
+        cursor.execute("SELECT user_id, cuisines, price_level, vegetarian FROM user_preferences")
+        assert cursor.fetchall() == [(1, ["mexican", "thai"], 4, 1)]
+    assert count(db, "user_interactions") == 0
+    assert count(db, "cuisine_stats") == 0
+
+
+@pytest.mark.parametrize("changes", [
+    {"cuisines": []},
+    {"cuisines": ["thai", "made-up"]},
+    {"price_level": ""},
+    {"price_level": "5"},
+])
+def test_invalid_preferences_are_rejected(new_user, db, changes):
+    assert submit_preferences(new_user, **changes).status_code == 400
+    assert count(db, "user_preferences") == 0
+
+
+def test_existing_user_with_a_model_skips_the_form(new_user, db):
+    add_ratings(db, [1, 0] * 10)
+    connection = data_functions.get_connection("prod")
+    ml_model.train_save_model(connection, 1, coldstart=False, prod_mode=True)
+    connection.close()
+
+    assert new_user.get("/user_submission").status_code == 200
+    assert search(new_user).location == "/show_restaurant"
+
+
 # ---------- Searching and rating ----------
+
+def rate_all_suggestions(user):
+    """Answers Try and Pass in turn until the summary page, and returns that page."""
+    while True:
+        with user.client.session_transaction() as session:
+            index = session["index"]
+            place_id = session["suggestions"][index][0]["id"]
+        response = user.post("/process_response", token_page="/show_restaurant",
+                             place_id=place_id, response=str(index % 2))
+        if response.status_code != 302:
+            return response
+
+
+def test_model_takes_over_after_20_ratings(user, db):
+    for ratings_so_far in (10, 20):
+        assert user.get("/user_submission").status_code == 200
+        assert count(db, "user_models") == 0
+        assert search(user).location == "/show_restaurant"
+
+        summary = rate_all_suggestions(user)
+        assert summary.status_code == 200
+        assert "% chance" not in summary.text       # No prediction without a model
+        assert count(db, "user_interactions") == ratings_so_far
+
+    user.get("/user_submission")
+    assert count(db, "user_models") == 1
+
+    search(user)
+    assert "% chance" in rate_all_suggestions(user).text
+
+
+def test_training_and_suggestions_both_use_the_form(user, db, monkeypatch):
+    add_ratings(db, [1, 0] * 10)
+    used = []
+    real_find_frequency = api_function.find_frequency
+
+    def recorded(connection, user_id, liked=None):
+        used.append(liked)
+        return real_find_frequency(connection, user_id, liked)
+
+    monkeypatch.setattr(api_function, "find_frequency", recorded)
+    user.get("/user_submission")        # Trains
+    search(user)                        # Suggests
+
+    assert used == [{"thai_restaurant"}, {"thai_restaurant"}]
+
+
+def test_liked_cuisine_ranks_first_without_a_model(user, db, google, monkeypatch):
+    # 5 Thai places at the end of Google's list, behind 15 Italian ones
+    data = google.data()
+    for place in data["places"][:15]:
+        place["primaryType"] = "italian_restaurant"
+    monkeypatch.setattr(google, "data", lambda: data)
+
+    search(user)
+
+    with user.client.session_transaction() as session:
+        cuisines = [restaurant["cuisine"] for restaurant, probability in session["suggestions"]]
+    assert cuisines.count("thai_restaurant") == 5
 
 def test_google_failure_shows_a_helpful_page(user, google):
     google.error = requests.Timeout("too slow")
@@ -145,23 +262,8 @@ def test_area_with_no_restaurants_suggests_a_larger_distance(user, google):
     assert "Try a larger distance" in search(user).text
 
 
-def test_new_user_can_finish_cold_start_with_few_restaurants(user, db, google):
-    google.restaurants = 4      # Four for each of the three cities, so 12 instead of 30
-    assert user.get("/user_submission").location == "/show_restaurant"
-
-    for number in range(12):
-        with user.client.session_transaction() as session:
-            place_id = session["suggestions"][session["index"]]["id"]
-        response = user.post("/process_response", token_page="/show_restaurant",
-                             place_id=place_id, response=str(number % 2))
-
-    assert response.location == "/user_submission"
-    assert count(db, "user_interactions") == 12
-    assert count(db, "user_models") == 1        # The model was trained and saved
-
-
 def test_same_answer_every_time_does_not_break_training(user, db):
-    add_ratings(db, [1] * 30)
+    add_ratings(db, [1] * 20)
 
     response = user.get("/user_submission")
 

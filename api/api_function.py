@@ -89,8 +89,20 @@ def extract_api_data(data):
     return info      
 
 
-#Share of each cuisine accepted, using only the rows given
-def cuisine_shares(rows):
+#How often a user says Try to a cuisine, from 0 to 1. "liked" is the cuisines they selected on the
+#setup form. Each cuisine starts with 2 pretend ratings: 2 Try if selected, otherwise 1 Try and 1 Pass.
+#Real ratings are added on top, so they outweigh the form over time. The pretend ratings are never saved.
+#Users from before the form have no answers (liked is None), so only their real ratings count
+def try_rate(cuisine, shown, accepted, liked):
+    if liked is None:
+        return accepted / shown if shown else 0
+
+    start = 2 if cuisine in liked else 1
+    return (accepted + start) / (shown + 2)
+
+
+#Try rate of each cuisine, using only the rows given
+def cuisine_shares(rows, liked=None):
     shown = {}
     accepted = {}
 
@@ -99,10 +111,10 @@ def cuisine_shares(rows):
         shown[cuisine] = shown.get(cuisine, 0) + 1
         accepted[cuisine] = accepted.get(cuisine, 0) + row[-1]
 
-    return {cuisine: accepted[cuisine] / shown[cuisine] for cuisine in shown}
+    return {cuisine: try_rate(cuisine, shown[cuisine], accepted[cuisine], liked) for cuisine in shown}
 
 
-def find_frequency(connection, user_id):       #Find how often user accept/skips food
+def find_frequency(connection, user_id, liked=None):       #Find how often user accept/skips food
     cuisine_dict = {}
     cuisine_stats = cuisine_data.fetch_all_cuisine(connection, user_id)
 
@@ -110,19 +122,20 @@ def find_frequency(connection, user_id):       #Find how often user accept/skips
         c = cuisine[1]
         shown = cuisine[2]
         accepted = cuisine[3]
-        cuisine_dict[c] = float(float(accepted)/float(shown))
+        cuisine_dict[c] = try_rate(c, shown, accepted, liked)
 
     return cuisine_dict
 
-def insert_frequency(feature_data, freq_dict):       #Insert frequency into cleaned data
+def insert_frequency(feature_data, freq_dict, liked=None):       #Insert frequency into cleaned data
     features = []
     user_response = []
 
     for place in feature_data:
         restaurant = list(place)
 
-        #Replaces cuisine w frequency
-        restaurant[4] = freq_dict.get(restaurant[4], 0)        
+        #Replaces cuisine w frequency. A cuisine with no ratings yet gets its starting value
+        cuisine = restaurant[4]
+        restaurant[4] = freq_dict[cuisine] if cuisine in freq_dict else try_rate(cuisine, 0, 0, liked)
         features.append(restaurant[:len(restaurant)-1])
         user_response.append(restaurant[-1])
 

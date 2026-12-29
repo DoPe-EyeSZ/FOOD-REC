@@ -542,3 +542,48 @@
 .location-form-hidden {
     display: none;
 }
+
+/* Preferences Form */
+.preferences-container {
+    max-width: 640px;
+    margin: 40px auto;
+    padding: 0 20px;
+}
+
+.preferences-note {
+    text-align: center;
+    margin-bottom: 25px;
+    color: #666;
+}
+
+.preferences-group {
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 20px;
+    margin: 0 0 20px;
+}
+
+.preferences-group legend {
+    font-weight: 600;
+    padding: 0 8px;
+}
+
+.preferences-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+}
+
+.preference-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.preference-option:hover {
+    background-color: #f8f9fa;
+}
