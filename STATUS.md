@@ -3,35 +3,19 @@
 **Updated:** 2026-12-29 | **Deadline:** 2027-01-03, before the ESP32 project starts on Jan 4
 
 **Goal:** a reliable, live project where Ryan can justify every decision in an interview.
-**Next:** try the phone layout, then merge `dev` into `master` and start Phase 4. The preferences form is merged into `dev`. Phases 1 and 2 and the automated tests are merged into `master`.
+**Next:** Phase 4, putting the site online. Phases 1 to 3 are finished and merged into `master`.
 
 ## Pick up here
 
-**Where things are (2026-12-29):** the preferences form and the fixes from Ryan's trial are merged into `dev` (pull request #3), but not into `master` yet. So are the restaurant cards (#4) and loading states (#5). The phone layout is built on `phone-layout`, but **not committed yet**. All 58 tests pass.
+**Where things are (2026-12-29):** Phase 3 is done, about two days early. All 58 tests pass, and only `dev` and `master` are left as long-term branches.
 
-1. [x] Ryan: merge pull request #3 into `dev`
-2. [x] Restaurant cards: added the address, and changed "vegan" to "vegetarian", on the rating and summary pages
-3. [x] Loading state: the search button shows "Finding restaurants…" and cannot be clicked twice
-    - [x] Same for the location button, which also gives up after 10 seconds and explains what went wrong
-4. [x] Phone layout: readable text, nothing cut off, and Try and Pass buttons that are easy to tap
-    - [ ] Ryan: try it, then commit, push and open a pull request into `dev`
-5. [ ] Merge `dev` into `master`, then start Phase 4
-6. [ ] Ryan: delete the merged branches `add-tests`, `phase-1-reliability-fixes`, `phase-2-security`, `phase-3-cold-start`, `restaurant-cards` and `loading-state`
+1. [ ] Ryan: set a daily limit on Google searches. Google Cloud Console > Google Maps Platform > Quotas > Places API (New) > Nearby Search. Each search uses one request, so 50 to 100 a day is enough for a demo
+2. [ ] Claude: compare current prices and limits of a few hosts for the app and PostgreSQL, and recommend one
+3. [ ] Ryan: pick the host
+4. [ ] Work through the rest of [Phase 4](#phase-4-back-online-jan-1-2), on a new branch from `dev`
 
-**What changed in the plan:**
-- New users fill in a preferences form instead of rating 30 restaurants, so the "7 of 30" counter is no longer needed
-- The first model trains at 20 ratings instead of 30
-- The price labels were fixed with the form, so `$` means the same thing everywhere
-- Logging out now needs the Logout button, which was a backlog item
-- The UI makeover waits until the site is online
-
-**Fixed after Ryan's trial:**
-- Statistics shows "No data yet" instead of a blank page
-- Only password attempts count toward the account deletion limit (5 per hour), not opening the page
-- Opening or reloading `/logout` no longer logs anyone out
-- The home page sends a logged-in user to the app instead of showing the login form
-
-**To run the tests:** `python -m pytest -v`
+**To run the app:** `python run.py`, then open <http://localhost:5000>
+**To run the tests:** `python -m pytest -v` (PostgreSQL must be running; Windows starts it automatically)
 
 ## Done
 
@@ -45,13 +29,13 @@
 - [x] Fixed the reliability bugs (Phase 1)
 - [x] Fixed the main security gaps (Phase 2)
 - [x] Tests run on GitHub and must pass before merging
-- [x] Built the preferences form and connected it to ranking and training
-- [x] Fixed the statistics, logout and account deletion issues from Ryan's trial
+- [x] Improved cold start: preferences form, better cards, loading states and phone layout (Phase 3)
+- [x] Deleted the merged branches
 
 ## Priorities
 
-1. Improve cold start
-2. Put the site back online
+1. Put the site back online
+2. Wrap up: backup, live link and resume bullets
 
 **If time runs short:** cut visual polish first, then Docker.
 
@@ -62,7 +46,7 @@
 1. Claude explains the problem and the fix.
 2. Claude makes the backend and frontend changes in small pieces. Ryan can take over any step.
 3. For Docker and CI, Ryan writes the key parts, and Claude coaches and reviews.
-4. Ryan explains each change back: what was wrong, why this fix, and how it was tested.
+4. Ryan tries each change in the browser and explains it back: what was wrong, why this fix, and how it was tested.
 5. Claude updates this file and the [resume log](REPORT.md#resume-log).
 6. New branches start from `dev` and merge back through a pull request. Once `dev` works, it merges into `master`.
 
@@ -111,6 +95,8 @@ Merged into `master` on 2026-12-28. What changed and why is in the [report](REPO
 
 ## Phase 3: Cold start (Dec 31)
 
+Merged into `master` on 2026-12-29. What changed and why is in the [report](REPORT.md#cold-start-phase-3-2026-12-29).
+
 New users fill in one short form instead of rating 30 restaurants, then go straight to nearby suggestions. Each step is built and tried on its own.
 
 - [x] **Preferences form:** select the cuisines they like, a price range, and an optional vegetarian checkbox
@@ -120,9 +106,10 @@ New users fill in one short form instead of rating 30 restaurants, then go strai
 - [x] **Ranking:** order suggestions by the form answers until the model takes over
     - [x] Selected cuisines start high, and all others start in the middle
     - [x] The model takes over at 20 ratings, with at least 2 Try and 2 Pass
-- [x] **Restaurant cards:** show the address, and change "vegan" to "vegetarian" (price labels are done)
-- [x] **Loading state** while Google searches run
+- [x] **Restaurant cards:** show the address, and change "vegan" to "vegetarian"
+- [x] **Loading states** while the browser finds the location and while Google searches run
 - [x] **Phone layout** for the form, search, rating and summary pages
+- [x] **Fixes from Ryan's trial:** empty statistics page, account deletion limit, accidental logout, and the login form showing while logged in
 - [x] Tests for each step. The loading states and phone layout were checked in a real browser instead
 
 **Price ranges (approximate):** $ is under $10, $$ is $11-30, $$$ is $31-60, $$$$ is over $60. Google sends a category, not dollar amounts.
@@ -134,6 +121,7 @@ New users fill in one short form instead of rating 30 restaurants, then go strai
 - [ ] Ryan: pick a simple host. Render's free tier works for a short demo, but its free database expires after 30 days
 - [ ] Ryan: set a daily quota cap on the Google API
 - [ ] Add a `/healthz` route and `.env.example`
+- [ ] Update the old comment in `api/api_function.py` that says cold start makes three Google calls
 - [ ] Confirm debug is off, and make rate limits use real visitor IPs
 - [ ] Test the app under the upgraded gunicorn, which does not run on Windows
 - [ ] Deploy, then test signup and a search on a phone over HTTPS
@@ -167,6 +155,7 @@ New users fill in one short form instead of rating 30 restaurants, then go strai
 - The form answers are not used as fake restaurant ratings, because the rating, drive time and price would have to be made up. They rank early suggestions and set each cuisine's starting value.
 - Ranking points are a first guess: cuisine up to 3, price up to 2, vegetarian options 1.
 - The form cannot be edited later.
+- The first model trains at 20 ratings instead of 30.
 
 ## Backlog
 
