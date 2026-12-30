@@ -4,16 +4,16 @@
 
 **Goal:** a reliable, live project where Ryan can justify every decision in an interview.
 **Live site:** <https://food-reccomender.onrender.com>
-**Next:** finish the last checks in Phase 4, then Phase 5, the wrap-up.
+**Next:** Phase 5, the wrap-up, plus two last checks from Phase 4.
 
 ## Pick up here
 
 **Where things are (2026-12-30):** the site is back online, for $0 a month, about two days early. All 62 tests pass.
 
 1. [ ] Ryan: on the live site, run a real search on a phone and rate a restaurant
-2. [ ] Ryan: merge the `phase-4-docs` pull request into `dev`. It also brings in the `model_testing` rename, which went straight to `master`
-3. [ ] Ryan: merge `dev` into `master`, and watch Render deploy it by itself once the tests pass
-4. [ ] Start [Phase 5](#phase-5-wrap-up-jan-3)
+2. [ ] Ryan: confirm that Render deploys by itself after a merge into `master`, without clicking Manual Deploy
+3. [ ] Ryan: add the live link to LinkedIn
+4. [ ] Claude and Ryan: build the interview topics list, then pick the resume bullets ([Phase 5](#phase-5-wrap-up-jan-3))
 
 **To run the app:** `python run.py`, then open <http://localhost:5000>
 **To run the tests:** `python -m pytest -v` (PostgreSQL must be running; Windows starts it automatically)
@@ -37,9 +37,9 @@
 
 ## Priorities
 
-1. Wrap up: backup, live link, interview topics and resume bullets
+1. Wrap up: interview topics, resume bullets and the live link on LinkedIn
 
-**If time runs short:** cut visual polish and Docker.
+**If time runs short:** cut visual polish, Docker and the database backup.
 
 **Out of scope:** a big rewrite or a full frontend redesign.
 
@@ -140,15 +140,24 @@ The site went live on 2026-12-30. What changed and why is in the [report](REPORT
 
 ## Phase 5: Wrap-up (Jan 3)
 
-- [ ] Back up the database with `pg_dump` and test restoring it
-- [ ] Put the live link in the README and on LinkedIn
-- [ ] Update the README, ARCHITECTURE and REPORT to match what was built
+- [x] Put the live link in the README
+- [ ] Ryan: put the live link on LinkedIn
+- [x] Update the README, ARCHITECTURE and REPORT to match what was built
 - [ ] Collect the problems and interesting decisions from every phase into one list of interview topics and questions
 - [ ] Pick the strongest resume bullets and practice explaining them
+- [ ] Optional: back up the database with `pg_dump` and test restoring it (see [Decisions](#decisions))
 
 ---
 
 ## Decisions
+
+**The database backup is optional (2026-12-30).**
+
+- The live database only holds test accounts and ratings, and the app creates its own tables. Losing it would mean signing up again.
+- Neon's free plan can go back about 6 hours.
+- The ratings behind the accuracy results are kept separately, in `instance/test_data_backup.db`.
+
+**Revisit if:** real people start using the site. Then schedule daily backups and test restoring them.
 
 **Render for the app, Neon for PostgreSQL (2026-12-30).**
 

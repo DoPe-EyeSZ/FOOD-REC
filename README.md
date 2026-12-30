@@ -2,7 +2,9 @@
 
 A web app that learns what you like to eat. It finds nearby restaurants, ranks them by your preferences, then with a model trained only on your own Try/Pass choices, and keeps learning as you rate more.
 
-**Live demo:** _offline while it moves to a new host; new link coming soon_
+**Live demo:** <https://food-reccomender.onrender.com>
+
+_It runs on free hosting that sleeps when idle, so the first page can take a minute to load._
 
 ## What it does
 
@@ -36,6 +38,7 @@ For the full request flow, file map and database schema, see [ARCHITECTURE.md](A
 | External API | Google Places API (New) |
 | Security | Flask-WTF (form protection), Flask-Limiter (rate limits) |
 | Testing | pytest, GitHub Actions |
+| Hosting | Render (app, gunicorn), Neon (database) |
 
 ## Results
 
@@ -61,7 +64,7 @@ python -m pip install -r requirements.txt
 CREATE DATABASE food_rec;
 ```
 
-**3. Create a `.env` file** in the project folder:
+**3. Create a `.env` file** in the project folder. [.env.example](.env.example) lists every setting; these are the ones you need:
 
 ```ini
 SECRET_KEY=any-long-random-string
