@@ -1,6 +1,6 @@
 # Personal Restaurant Recommender
 
-A web app that learns what you like to eat. It finds nearby restaurants, ranks them with a model trained only on your own Try/Pass choices, and keeps learning as you rate more.
+A web app that learns what you like to eat. It finds nearby restaurants, ranks them by your preferences, then with a model trained only on your own Try/Pass choices, and keeps learning as you rate more.
 
 **Live demo:** _offline while it moves to a new host; new link coming soon_
 
@@ -10,6 +10,7 @@ A web app that learns what you like to eat. It finds nearby restaurants, ranks t
 - **Quick start for new users:** pick the cuisines and price range you like. After 20 ratings, your own model takes over.
 - **Suggestions near you:** each search shows your top 5 matches plus 5 random picks, so it keeps discovering new tastes.
 - **Keeps learning:** the model retrains after every 50 new ratings.
+- **Works on phones:** every page fits a small screen.
 - **Your stats:** see which cuisines you are shown and accept most.
 
 ## How it works
@@ -34,7 +35,7 @@ For the full request flow, file map and database schema, see [ARCHITECTURE.md](A
 | Frontend | Jinja2, HTML/CSS, JavaScript |
 | External API | Google Places API (New) |
 | Security | Flask-WTF (form protection), Flask-Limiter (rate limits) |
-| Planned | GitHub Actions |
+| Testing | pytest, GitHub Actions |
 
 ## Results
 
@@ -42,7 +43,7 @@ On 648 ratings from one test user, the model reaches **73% cross-validated accur
 
 ## Run it locally
 
-You need Python 3.12, PostgreSQL, and a Google API key with **Places API (New)** enabled. Google searches may be billable, and finishing signup makes three. Commands are for Windows PowerShell.
+You need Python 3.12, PostgreSQL, and a Google API key with **Places API (New)** enabled. Google searches may be billable; each search in the app makes one. Commands are for Windows PowerShell.
 
 **1. Get the code and install packages**
 
@@ -78,6 +79,15 @@ python run.py
 ```
 
 Open <http://localhost:5000/signup>. Tables are created automatically when you sign up.
+
+**5. Run the tests** (optional)
+
+```powershell
+python -m pip install pytest
+python -m pytest -v
+```
+
+The tests use a temporary database and a fake Google, so they never touch your data or cost anything. The PostgreSQL user must be allowed to create databases.
 
 **Not working?** If `/` loads but `/signup` fails, the app cannot reach PostgreSQL. Check that its service is running and that `.env` is correct.
 

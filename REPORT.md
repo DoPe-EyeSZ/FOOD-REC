@@ -1,8 +1,8 @@
 # Project Report
 
-Results, the December 2026 post-mortem, reliability and security fixes, and a running log of resume material.
+Results, the December 2026 post-mortem, reliability, security and cold start changes, automated tests, and a running log of resume material.
 
-**Stack:** Python 3.12, Flask, scikit-learn, PostgreSQL, Google Places API (New), Jinja2/JavaScript, gunicorn. Previously hosted on Render. _Planned: a new host and GitHub Actions; Docker is optional._
+**Stack:** Python 3.12, Flask, scikit-learn, PostgreSQL, Google Places API (New), Jinja2/JavaScript, pytest, GitHub Actions, gunicorn. Previously hosted on Render. _Planned: a new host; Docker is optional._
 
 ## Post-mortem: app would not run locally (2026-12-27)
 
@@ -34,7 +34,9 @@ Two separate faults. The second was hidden until the first was fixed.
 
 **In one sentence:** the app worked when everything went right, but crashed or gave a false result when Google, the database or a user's answers did something unusual.
 
-Each bug was reproduced on the original code first, then the same check was run on the fixed code. The checks used a temporary database and a fake Google response. They are not saved as automated tests yet, and no live Google search was made.
+Each bug was reproduced on the original code first, then the same check was run on the fixed code. The checks used a temporary database and a fake Google response. Most are now [automated tests](#automated-tests-2026-12-29).
+
+_Phase 3 later replaced the 30-restaurant cold start and the random suggestions described here._
 
 | Situation | Before | After |
 |---|---|---|
@@ -90,13 +92,13 @@ Each bug was reproduced on the original code first, then the same check was run 
 - **Why not catch errors where they happen?** A database function cannot know what the user should see. The route can, so it decides.
 - **What is a transaction?** A group of changes that all succeed or all get undone.
 - **Why report a lower accuracy?** The higher one was measured with hints from the test data, so it would not hold up on new restaurants.
-- **What would you do next?** Turn these checks into automated tests.
+- **What did you do next?** Turned these checks into automated tests that run on GitHub.
 
 ## Security fixes (Phase 2, 2026-12-28)
 
 **In one sentence:** the app trusted whatever the browser sent, so I made the server check who sent each request and whether the data makes sense.
 
-Each attack was tried on the old code first, then on the new code, using a temporary database and a fake Google response. All Phase 1 checks were run again and still pass. These are not saved as automated tests yet.
+Each attack was tried on the old code first, then on the new code, using a temporary database and a fake Google response. All Phase 1 checks were run again and still pass. The main ones are now [automated tests](#automated-tests-2026-12-29).
 
 | Attack or mistake | Before | After |
 |---|---|---|
@@ -143,6 +145,59 @@ Each attack was tried on the old code first, then on the new code, using a tempo
 - **What does a signed cookie do?** The user can read it but cannot change it without the server noticing.
 - **What was the worst problem?** One user could change shared restaurant data for everyone.
 
+## Automated tests (2026-12-29)
+
+**In one sentence:** every change is tested on GitHub before it can be merged, so an old bug cannot quietly come back.
+
+- **What:** 58 tests covering Google failures, accounts, security, the preferences form, ranking and training.
+- **Safe to run:** they use a temporary database and a fake Google, so they never touch real data or cost money.
+- **On GitHub:** each run starts a fresh machine with its own PostgreSQL and takes about a minute. `dev` and `master` only accept pull requests with passing tests.
+- **Do the tests catch bugs?** Checked by breaking the code on purpose in a scratch copy: 11 breaks for the first tests and 11 for the preferences form. Every one was caught.
+- **Where:** `tests/`, `.github/workflows/ci.yml`
+
+### Likely interview questions
+
+- **Why use a fake Google?** Real calls cost money, need internet and return different results each time. A fake can also fail on purpose.
+- **Why test before merging instead of after?** If a test fails, the shared branch is still working.
+- **Why was the pull request check shown twice?** Merging into `dev` counts as a push, so the push and pull request triggers both ran.
+
+## Cold start (Phase 3, 2026-12-29)
+
+**In one sentence:** new users used to rate 30 restaurants in fixed cities before getting anything useful; now they fill in one form and go straight to restaurants near them.
+
+| | Before | After |
+|---|---|---|
+| First step | Rate up to 30 restaurants in California and New York | One form: cuisines, price range, vegetarian option |
+| Google calls before the first useful search | 3 | 0 |
+| Suggestions before there is a model | Random | Ranked by the form |
+| First model | After 30 ratings | After 20 ratings |
+
+### 1. How the form helps the model
+
+- **Problem:** the model learns from choices about real restaurants. "I like Thai" has no rating, price or drive time, so saving it as a rating would mean making those up.
+- **Fix:** the model already uses how often a user says Try to each cuisine. A selected cuisine starts with 2 pretend Try ratings, and any other with 1 Try and 1 Pass. Real ratings are added on top and outweigh them over time.
+- **Why a separate table:** `cuisine_stats` holds what really happened, and the statistics page reads it. The pretend ratings only exist during the calculation. The form also has price and vegetarian answers, which `cuisine_stats` has no columns for.
+- **Not measured yet:** no real user has gone from the form to a trained model, so there is no accuracy result for this change.
+- **Where:** `data/preference_data.py`, `try_rate` in `api/api_function.py`, `ML/reccomendation.py`
+
+### 2. Clearer pages
+
+- **Cards** show the address, so two places with the same name can be told apart. "Vegan" became "vegetarian", which is what Google reports, and `$` now means the cheapest level everywhere.
+- **Loading states** on the location and search buttons show that the app is working and block double clicks. In a browser check, three clicks sent one search.
+- **Phones:** on a 360px screen, most logged-in pages scrolled sideways and Delete Account was cut off. All nine main pages now fit at 320, 360 and 430px, and the desktop pages did not change.
+
+### 3. Found while trying it
+
+- **One wrong password used up the account deletion limit**, because opening the page counted too. Now only password attempts count.
+- **Loading the `/logout` address logged the user out.** Now only the Logout button does.
+- **An empty statistics page was blank**, and the home page showed the login form to logged-in users. Both are fixed.
+
+### Likely interview questions
+
+- **What is the cold start problem?** A new user has no ratings, so the model has nothing to learn from.
+- **Why still show random restaurants?** The model needs Pass examples too, and new places are how it finds new tastes.
+- **Why not train on the form answers directly?** Most of the inputs would be made up, and the model would learn from them.
+
 ## In my own words (2026-12-28)
 
 My understanding of the main fixes, from explaining them back. Reread this first before an interview.
@@ -150,8 +205,11 @@ My understanding of the main fixes, from explaining them back. Reread this first
 - **Account deletion:** when a delete failed, the app printed the error in the terminal and carried on, so the site said "Account successfully deleted" while the account was still there. Now an error stops everything and nothing is half-deleted.
 - **Too few restaurants:** the app expected at least 10 restaurants and crashed with fewer. Now it uses 10, or however many there are.
 - **Timeout:** the app kept waiting for Google to respond, with no limit. Now it gives up after a few seconds and tells the user to try again.
-- **Training crash:** a model cannot learn from only one kind of answer. It needs at least 10 ratings, with at least 2 Try and 2 Pass. Until then, suggestions are random.
+- **Training crash:** a model cannot learn from only one kind of answer. It needs at least 10 ratings, with at least 2 Try and 2 Pass. Until then, suggestions follow the preferences form (they were random before Phase 3).
 - **Security:** users can always change what their browser sends. I cannot stop that, but I control what the server accepts and saves.
+
+- **Why preferences have their own table (2026-12-29):** saving 2 extra Try ratings in `cuisine_stats` would make a user's statistics wrong, because those only count restaurants they have really seen. We also store a price range and a vegetarian choice, which do not belong there.
+- **How the summary shows an address that is not in the database (2026-12-29):** it is in the session cookie with the rest of the suggestions. The browser sends the cookie back with every request.
 
 ### The data leak, step by step
 
@@ -200,7 +258,7 @@ Updated at the end of every phase. An entry is **Ready** only when the work is f
 - Found and corrected data leakage in model evaluation, reporting 73% cross-validated accuracy (0.75 AUC) against a 66.5% baseline on 648 ratings.
 
 **Cold start and exploration**
-- Solved the new-user problem with a 30-restaurant onboarding flow, and mixed top-ranked with random picks to keep collecting useful training data.
+- Replaced a 30-restaurant onboarding step with a one-page preferences form that ranks a new user's first suggestions and gives their model a starting point, cutting Google API calls before the first search from 3 to 0.
 
 **Debugging**
 - Restored a failed app by tracing two layered faults: a PostgreSQL lock file corrupted by an unclean shutdown, and an external API rejecting undocumented request fields.
@@ -211,15 +269,13 @@ Updated at the end of every phase. An entry is **Ready** only when the work is f
 **Security (Phase 2)**
 - Closed a flaw that let any user alter shared restaurant data, added CSRF protection and server-side validation, and removed all 10 known vulnerabilities in the listed dependencies.
 
+**Automated testing**
+- Built a CI pipeline with GitHub Actions and PostgreSQL that runs 58 tests in about a minute and blocks merging when any fail, covering API failures, security, transactions and model training.
+
+**Mobile layout (Phase 3)**
+- Made all nine main pages fit phone screens and added loading feedback that prevents duplicate paid API calls.
+
 ### Waiting on work
-
-**Automated testing (GitHub Actions)**
-- Added automated tests that run on every push with GitHub Actions, covering [what they check].
-- _Measure: number of tests, time per run._
-
-**Cold-start experience (Phase 3)**
-- Redesigned onboarding with loading and progress feedback, [measured result].
-- _Measure: loading time, share of new users who finish all 30 ratings._
 
 **Hosting (Phase 4)**
 - Deployed the app to [host] with HTTPS and a health check, running at $[X] a month.
