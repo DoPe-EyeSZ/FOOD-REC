@@ -42,3 +42,10 @@ jobs:
           POSTGRES_HOST: localhost           
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: test_pw
+
+      # The live site runs on gunicorn, not the Flask dev server. It does not run on Windows, so check it here.
+      # The & keeps gunicorn running in the background while curl asks for the health page
+      - name: Check that gunicorn starts
+        run: |
+          gunicorn --workers 1 --threads 4 run:app &
+          curl --fail --retry 10 --retry-delay 1 --retry-connrefused http://localhost:8000/healthz
