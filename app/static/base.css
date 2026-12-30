@@ -56,6 +56,11 @@
     background-color: #0056b3;
 }
 
+.btn-primary:disabled {
+    background-color: #6c757d;
+    cursor: wait;
+}
+
 .signup-footer {
     text-align: center;
     margin-top: 20px;

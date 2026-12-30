@@ -3,19 +3,20 @@
 **Updated:** 2026-12-29 | **Deadline:** 2027-01-03, before the ESP32 project starts on Jan 4
 
 **Goal:** a reliable, live project where Ryan can justify every decision in an interview.
-**Next:** try the new restaurant cards, then the loading state. The preferences form is merged into `dev`. Phases 1 and 2 and the automated tests are merged into `master`.
+**Next:** try the loading state, then the phone layout. The preferences form is merged into `dev`. Phases 1 and 2 and the automated tests are merged into `master`.
 
 ## Pick up here
 
-**Where things are (2026-12-29):** the preferences form and the fixes from Ryan's trial are merged into `dev` (pull request #3), but not into `master` yet. The restaurant cards are built on `restaurant-cards`, but **not committed yet**. All 58 tests pass.
+**Where things are (2026-12-29):** the preferences form and the fixes from Ryan's trial are merged into `dev` (pull request #3), but not into `master` yet. So are the restaurant cards (#4). The loading state is built on `loading-state`, but **not committed yet**. All 58 tests pass.
 
 1. [x] Ryan: merge pull request #3 into `dev`
 2. [x] Restaurant cards: added the address, and changed "vegan" to "vegetarian", on the rating and summary pages
-    - [ ] Ryan: try a real search, then commit, push and open a pull request into `dev`
-3. [ ] Loading state: the search button shows "Finding restaurants…" and cannot be clicked twice
+3. [x] Loading state: the search button shows "Finding restaurants…" and cannot be clicked twice
+    - [x] Same for the location button, which also gives up after 10 seconds and explains what went wrong
+    - [ ] Ryan: try it, then commit, push and open a pull request into `dev`
 4. [ ] Phone layout: readable text, nothing cut off, and Try and Pass buttons that are easy to tap
 5. [ ] Merge `dev` into `master`, then start Phase 4
-6. [ ] Ryan: delete the merged branches `add-tests`, `phase-1-reliability-fixes`, `phase-2-security` and `phase-3-cold-start`
+6. [ ] Ryan: delete the merged branches `add-tests`, `phase-1-reliability-fixes`, `phase-2-security`, `phase-3-cold-start` and `restaurant-cards`
 
 **What changed in the plan:**
 - New users fill in a preferences form instead of rating 30 restaurants, so the "7 of 30" counter is no longer needed
@@ -120,7 +121,7 @@ New users fill in one short form instead of rating 30 restaurants, then go strai
     - [x] Selected cuisines start high, and all others start in the middle
     - [x] The model takes over at 20 ratings, with at least 2 Try and 2 Pass
 - [x] **Restaurant cards:** show the address, and change "vegan" to "vegetarian" (price labels are done)
-- [ ] **Loading state** while Google searches run
+- [x] **Loading state** while Google searches run
 - [ ] **Phone layout** for the form, search, rating and summary pages
 - [ ] Tests for each step (form and ranking are done)
 
