@@ -7,3 +7,6 @@ venv/
 *.pkl
 .DS_Store
 *.log
+
+# Private interview notes
+INTERVIEW.md
