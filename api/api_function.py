@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 #Seconds to wait for Google: (to connect, to start answering).
-#Cold start makes 3 calls in a row, so the worst case is about 27s, under gunicorn's 30s limit.
+#A search makes one call, so a visitor waits about 9s at most before seeing an error.
 GOOGLE_TIMEOUT = (3, 6)
 
 
