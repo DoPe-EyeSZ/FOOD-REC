@@ -37,6 +37,8 @@ def extract_api_data(data):
 
             name = place["displayName"]["text"]
 
+            address = place.get("formattedAddress", "")     #Only shown on the page, not saved in the database
+
             rating = place.get("rating", 0)
 
             rating_count = place.get("userRatingCount", 0)
@@ -64,7 +66,8 @@ def extract_api_data(data):
                          "dineIn": dineIn, 
                          "vegan": vegan,
                          "is_open": open,
-                         "cuisine": cuisine}
+                         "cuisine": cuisine,
+                         "address": address}
             
             info.append(restaurant)
             

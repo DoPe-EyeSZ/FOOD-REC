@@ -431,10 +431,12 @@ def process_response():
 
                 restaurant[5] = restaurant[5].replace("_", " ").title()     #Formalize cuisine display
 
+                restaurant.append(suggestions[x][0].get("address", ""))     #Not in the database, so it comes from the session
+
                 full_summary.append(restaurant)
                 
             keys = ["name", "dine_in", "take_out", "vegan", "price", "cuisine", 
-                "rating", "rating_count", "open", "drive", "accept", "accept_prob"]
+                "rating", "rating_count", "open", "drive", "accept", "accept_prob", "address"]
 
             #Convert to dictionary
             suggested_restaurant = [dict(zip(keys, place)) for place in full_summary]

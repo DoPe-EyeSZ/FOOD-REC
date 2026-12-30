@@ -218,6 +218,18 @@
     font-size: 28px;
 }
 
+.restaurant-address {
+    text-align: center;
+    margin: -15px 0 25px;
+    color: #666;
+}
+
+/* Summary cards are left-aligned */
+.summary-card .restaurant-address {
+    text-align: left;
+    margin: 0 0 15px;
+}
+
 .restaurant-details {
     margin-bottom: 30px;
 }

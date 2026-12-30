@@ -16,6 +16,14 @@ def test_search_returns_restaurants(google):
     assert results[0]["drive_time"] == 600
 
 
+def test_missing_address_does_not_break_the_search(google):
+    google.restaurants = 1
+    data = google.data()
+    del data["places"][0]["formattedAddress"]
+
+    assert api_function.extract_api_data(data)[0]["address"] == ""
+
+
 def test_search_always_sets_a_timeout(google):
     search_restaurants(34.0, -118.0, 5)
 
