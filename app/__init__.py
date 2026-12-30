@@ -41,6 +41,13 @@ def create_app():
     from app.routes import register_blueprint
     register_blueprint(app)
 
+    #The host checks this page to see that the app is running. No rate limit, because it checks often.
+    #It skips the database on purpose: constant checks would use up the free database hours
+    @app.route("/healthz")
+    @limiter.exempt
+    def healthz():
+        return "ok"
+
     return app
 
 

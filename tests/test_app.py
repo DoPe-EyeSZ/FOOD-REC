@@ -112,6 +112,14 @@ def test_only_password_attempts_count_toward_the_delete_limit(user, monkeypatch)
     assert user.get("/delete_user").status_code == 200
 
 
+def test_health_check_is_never_rate_limited(browser, monkeypatch):
+    limiter.reset()
+    monkeypatch.setattr(limiter, "enabled", True)
+
+    # The default limit is 50 an hour, so 60 checks would fail without the exemption
+    assert [browser.get("/healthz").status_code for _ in range(60)] == [200] * 60
+
+
 def test_statistics_page_explains_when_there_is_no_data(user, db):
     assert "No data yet" in user.get("/statistics").text
 
