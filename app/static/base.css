@@ -624,3 +624,131 @@
 .preference-option:hover {
     background-color: #f8f9fa;
 }
+
+/* Phones: these rules replace the ones above on screens up to 600px wide.
+   Buttons and links are at least 44px tall so they are easy to tap */
+@media (max-width: 600px) {
+    body {
+        margin: 0;
+    }
+
+    /* Menu: two rows of links instead of one wide row */
+    .navbar {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 4px 8px;
+    }
+
+    .nav-left,
+    .nav-right {
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .nav-link {
+        padding: 13px 8px;
+    }
+
+    .flash-messages {
+        margin: 12px;
+    }
+
+    /* Boxes: less empty space around and inside */
+    .signup-container,
+    .find-restaurants-container,
+    .restaurant-card {
+        margin: 12px;
+        padding: 16px;
+    }
+
+    .preferences-container,
+    .summary-container,
+    .stats-container {
+        margin: 12px auto;
+        padding: 0 12px;
+    }
+
+    .signup-title,
+    .restaurant-name,
+    .summary-title,
+    .stats-title {
+        margin: 8px 0 16px;
+        font-size: 24px;
+        overflow-wrap: break-word;
+    }
+
+    /* iPhones zoom in on text boxes with text smaller than 16px */
+    .form-input {
+        padding: 12px;
+        font-size: 16px;
+    }
+
+    .btn-primary,
+    .btn-danger,
+    .btn-back {
+        min-height: 48px;
+        box-sizing: border-box;
+    }
+
+    /* Preferences: two options per row */
+    .preferences-group {
+        padding: 12px;
+    }
+
+    .preferences-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+    }
+
+    .preference-option {
+        min-height: 48px;
+        box-sizing: border-box;
+        padding: 8px;
+    }
+
+    /* Rating card: Try and Pass share the full width */
+    .restaurant-card .restaurant-address {
+        margin: -8px 0 16px;
+    }
+
+    .restaurant-details p {
+        margin: 0 0 8px;
+    }
+
+    .restaurant-details,
+    .action-buttons {
+        margin: 0;
+    }
+
+    .action-buttons {
+        margin-top: 16px;
+    }
+
+    .action-buttons form {
+        flex: 1;
+    }
+
+    .btn-accept,
+    .btn-reject {
+        width: 100%;
+        min-height: 52px;
+        padding: 12px;
+    }
+
+    /* Summary: one card per row */
+    .summary-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .stats-section {
+        padding: 16px;
+    }
+
+    .stats-box {
+        padding: 16px 8px;
+    }
+
+    .stats-box-value {
+        font-size: 36px;
+    }
+}
