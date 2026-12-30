@@ -4,16 +4,16 @@
 
 **Goal:** a reliable, live project where Ryan can justify every decision in an interview.
 **Live site:** <https://food-reccomender.onrender.com>
-**Next:** Phase 5, the wrap-up, plus two last checks from Phase 4.
+**Next:** small front end improvements, then the rest of Phase 5.
 
 ## Pick up here
 
 **Where things are (2026-12-30):** the site is back online, for $0 a month, about two days early. All 62 tests pass.
 
-1. [ ] Ryan: on the live site, run a real search on a phone and rate a restaurant
-2. [ ] Ryan: confirm that Render deploys by itself after a merge into `master`, without clicking Manual Deploy
-3. [ ] Ryan: add the live link to LinkedIn
-4. [ ] Claude and Ryan: build the interview topics list, then pick the resume bullets ([Phase 5](#phase-5-wrap-up-jan-3))
+1. [ ] Ryan: merge `dev` into `master`
+2. [ ] Ryan and Claude: choose a few small front end changes, then make them one at a time
+3. [ ] Ryan: practice the answers in `INTERVIEW.md`, and pick the resume bullets ([Phase 5](#phase-5-wrap-up-jan-3))
+4. [ ] Ryan: add the live link to LinkedIn
 
 **To run the app:** `python run.py`, then open <http://localhost:5000>
 **To run the tests:** `python -m pytest -v` (PostgreSQL must be running; Windows starts it automatically)
@@ -132,8 +132,7 @@ The site went live on 2026-12-30. What changed and why is in the [report](REPORT
 - [x] Run one worker with four threads
 - [x] Deploy, and open the site on a phone over HTTPS
 - [x] Ryan: set Render to deploy `master` only after the tests pass
-- [ ] Ryan: run a real search on a phone and rate a restaurant
-- [ ] See one automatic deployment happen
+- [x] Ryan: run a real search on a phone and rate a restaurant
 - [ ] Optional: Ryan writes a `Dockerfile` and `docker-compose.yml`
 
 **Done when:** signup and a search work on a phone using the public link.
@@ -143,7 +142,8 @@ The site went live on 2026-12-30. What changed and why is in the [report](REPORT
 - [x] Put the live link in the README
 - [ ] Ryan: put the live link on LinkedIn
 - [x] Update the README, ARCHITECTURE and REPORT to match what was built
-- [ ] Collect the problems and interesting decisions from every phase into one list of interview topics and questions
+- [x] Collect the problems and interesting decisions from every phase into `INTERVIEW.md`. Git ignores it, so it is only on Ryan's PC
+- [ ] Ryan: practice the answers
 - [ ] Pick the strongest resume bullets and practice explaining them
 - [ ] Optional: back up the database with `pg_dump` and test restoring it (see [Decisions](#decisions))
 
@@ -187,7 +187,7 @@ The site went live on 2026-12-30. What changed and why is in the [report](REPORT
 
 ## Backlog
 
-- [ ] UI makeover, after the site is online
+- [ ] Full UI makeover. Small front end changes come first
 - [ ] Let users edit their preferences later
 - [ ] Decide whether to keep `render.yaml`. The live service was set up by hand, so it does not read the file
 - [ ] Plan a scikit-learn upgrade, since saved models depend on its version
