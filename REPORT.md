@@ -15,9 +15,9 @@ Two separate faults. The second was hidden until the first was fixed.
 - **Fix:** confirmed no `postgres` process was running, backed up the data folder, renamed the lock file, and started the service from an administrator PowerShell.
 - **Prevention:**
   - Shut Windows down normally, and check the PostgreSQL service first when the database is unreachable.
-  - Keep regular `pg_dump` backups.
+  - Keep regular `pg_dump` backups of any data that matters. For this demo they are [optional](STATUS.md#decisions).
   - Never remove `postmaster.pid` while PostgreSQL is running.
-  - Add a database health check (_planned, Phase 4_).
+  - Check `/signup` to test the database. The `/healthz` page added in Phase 4 [skips it on purpose](#3-health-check).
 
 ### 2. Google rejected every search
 
@@ -28,7 +28,7 @@ Two separate faults. The second was hidden until the first was fixed.
 - **Prevention:**
   - Send only documented fields.
   - Log Google's real error and show a helpful message (done, see [Phase 1](#1-google-timeout-and-error-message)).
-  - Test the failure path with a fake Google response (_automated test planned_).
+  - Test the failure path with a fake Google response (done, see [Automated tests](#automated-tests-2026-12-29)).
 
 ## Reliability fixes (Phase 1, 2026-12-28)
 
