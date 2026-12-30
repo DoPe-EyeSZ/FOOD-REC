@@ -1,18 +1,19 @@
 # Status
 
-**Updated:** 2026-12-29 | **Deadline:** 2027-01-03, before the ESP32 project starts on Jan 4
+**Updated:** 2026-12-30 | **Deadline:** 2027-01-03, before the ESP32 project starts on Jan 4
 
 **Goal:** a reliable, live project where Ryan can justify every decision in an interview.
-**Next:** Phase 4, putting the site online. Phases 1 to 3 are finished and merged into `master`.
+**Live site:** <https://food-reccomender.onrender.com>
+**Next:** finish the last checks in Phase 4, then Phase 5, the wrap-up.
 
 ## Pick up here
 
-**Where things are (2026-12-29):** Phase 3 is done, about two days early. All 58 tests pass, and only `dev` and `master` are left as long-term branches.
+**Where things are (2026-12-30):** the site is back online, for $0 a month, about two days early. All 62 tests pass.
 
-1. [ ] Ryan: set a daily limit on Google searches. Google Cloud Console > Google Maps Platform > Quotas > Places API (New) > Nearby Search. Each search uses one request, so 50 to 100 a day is enough for a demo
-2. [ ] Claude: compare current prices and limits of a few hosts for the app and PostgreSQL, and recommend one
-3. [ ] Ryan: pick the host
-4. [ ] Work through the rest of [Phase 4](#phase-4-back-online-jan-1-2), on a new branch from `dev`
+1. [ ] Ryan: on the live site, run a real search on a phone and rate a restaurant
+2. [ ] Ryan: merge the `phase-4-docs` pull request into `dev`. It also brings in the `model_testing` rename, which went straight to `master`
+3. [ ] Ryan: merge `dev` into `master`, and watch Render deploy it by itself once the tests pass
+4. [ ] Start [Phase 5](#phase-5-wrap-up-jan-3)
 
 **To run the app:** `python run.py`, then open <http://localhost:5000>
 **To run the tests:** `python -m pytest -v` (PostgreSQL must be running; Windows starts it automatically)
@@ -31,13 +32,14 @@
 - [x] Tests run on GitHub and must pass before merging
 - [x] Improved cold start: preferences form, better cards, loading states and phone layout (Phase 3)
 - [x] Deleted the merged branches
+- [x] Put the site back online with Render and Neon (Phase 4)
+- [x] Fixed the login limit on the live site, which counted proxies instead of visitors
 
 ## Priorities
 
-1. Put the site back online
-2. Wrap up: backup, live link and resume bullets
+1. Wrap up: backup, live link, interview topics and resume bullets
 
-**If time runs short:** cut visual polish first, then Docker.
+**If time runs short:** cut visual polish and Docker.
 
 **Out of scope:** a big rewrite or a full frontend redesign.
 
@@ -118,13 +120,20 @@ New users fill in one short form instead of rating 30 restaurants, then go strai
 
 ## Phase 4: Back online (Jan 1-2)
 
-- [ ] Ryan: pick a simple host. Render's free tier works for a short demo, but its free database expires after 30 days
-- [ ] Ryan: set a daily quota cap on the Google API
-- [ ] Add a `/healthz` route and `.env.example`
-- [ ] Update the old comment in `api/api_function.py` that says cold start makes three Google calls
-- [ ] Confirm debug is off, and make rate limits use real visitor IPs
-- [ ] Test the app under the upgraded gunicorn, which does not run on Windows
-- [ ] Deploy, then test signup and a search on a phone over HTTPS
+The site went live on 2026-12-30. What changed and why is in the [report](REPORT.md#back-online-phase-4-2026-12-30).
+
+- [x] Ryan: pick a host. Render for the app, Neon for the database
+- [x] Ryan: cap Google searches at 30 a day
+- [x] Add a `/healthz` page and `.env.example`
+- [x] Update the old comment in `api/api_function.py` about three Google calls
+- [x] Confirm debug is off on the live site
+- [x] Make rate limits use real visitor IPs, and prove it on the live site
+- [x] Test the app under gunicorn, on Linux and on every pull request
+- [x] Run one worker with four threads
+- [x] Deploy, and open the site on a phone over HTTPS
+- [x] Ryan: set Render to deploy `master` only after the tests pass
+- [ ] Ryan: run a real search on a phone and rate a restaurant
+- [ ] See one automatic deployment happen
 - [ ] Optional: Ryan writes a `Dockerfile` and `docker-compose.yml`
 
 **Done when:** signup and a search work on a phone using the public link.
@@ -134,11 +143,21 @@ New users fill in one short form instead of rating 30 restaurants, then go strai
 - [ ] Back up the database with `pg_dump` and test restoring it
 - [ ] Put the live link in the README and on LinkedIn
 - [ ] Update the README, ARCHITECTURE and REPORT to match what was built
+- [ ] Collect the problems and interesting decisions from every phase into one list of interview topics and questions
 - [ ] Pick the strongest resume bullets and practice explaining them
 
 ---
 
 ## Decisions
+
+**Render for the app, Neon for PostgreSQL (2026-12-30).**
+
+- Both are free. Render's own free database expires after 30 days, and Neon's does not.
+- The app only needed a new `DATABASE_URL`, so no database code changed.
+- The cost: Render's free app sleeps after 15 idle minutes, so the first visit is slow. Open the link a minute before a demo.
+- Google searches are capped at 30 a day, which should stay inside Google's free monthly allowance.
+
+**Revisit if:** the slow first visit becomes a problem, or the app outgrows the free limits.
 
 **AWS is not part of the main plan (2026-12-28).** It would add complexity without solving a problem that needs it:
 
@@ -161,7 +180,7 @@ New users fill in one short form instead of rating 30 restaurants, then go strai
 
 - [ ] UI makeover, after the site is online
 - [ ] Let users edit their preferences later
+- [ ] Decide whether to keep `render.yaml`. The live service was set up by hand, so it does not read the file
 - [ ] Plan a scikit-learn upgrade, since saved models depend on its version
 - [ ] Optional AWS exercise: scheduled `pg_dump` to a private S3 bucket, with upload-only access, 30-day cleanup and a tested restore
-- [ ] Automatic deployment after tests pass
 - [ ] Remove old SQLite data from the repo. The REPORT results were measured on `instance/test_data_backup.db`, so keep a private copy first

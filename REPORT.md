@@ -1,8 +1,8 @@
 # Project Report
 
-Results, the December 2026 post-mortem, reliability, security and cold start changes, automated tests, and a running log of resume material.
+Results, the December 2026 post-mortem, reliability, security, cold start and hosting changes, automated tests, and a running log of resume material.
 
-**Stack:** Python 3.12, Flask, scikit-learn, PostgreSQL, Google Places API (New), Jinja2/JavaScript, pytest, GitHub Actions, gunicorn. Previously hosted on Render. _Planned: a new host; Docker is optional._
+**Stack:** Python 3.12, Flask, scikit-learn, PostgreSQL, Google Places API (New), Jinja2/JavaScript, pytest, GitHub Actions, gunicorn. Hosted on Render, with the database on Neon. _Docker is optional._
 
 ## Post-mortem: app would not run locally (2026-12-27)
 
@@ -149,7 +149,7 @@ Each attack was tried on the old code first, then on the new code, using a tempo
 
 **In one sentence:** every change is tested on GitHub before it can be merged, so an old bug cannot quietly come back.
 
-- **What:** 58 tests covering Google failures, accounts, security, the preferences form, ranking and training.
+- **What:** 62 tests covering Google failures, accounts, security, rate limits, the preferences form, ranking and training. A last step checks that the app starts under gunicorn.
 - **Safe to run:** they use a temporary database and a fake Google, so they never touch real data or cost money.
 - **On GitHub:** each run starts a fresh machine with its own PostgreSQL and takes about a minute. `dev` and `master` only accept pull requests with passing tests.
 - **Do the tests catch bugs?** Checked by breaking the code on purpose in a scratch copy: 11 breaks for the first tests and 11 for the preferences form. Every one was caught.
@@ -198,6 +198,67 @@ Each attack was tried on the old code first, then on the new code, using a tempo
 - **Why still show random restaurants?** The model needs Pass examples too, and new places are how it finds new tastes.
 - **Why not train on the form answers directly?** Most of the inputs would be made up, and the model would learn from them.
 
+## Back online (Phase 4, 2026-12-30)
+
+**In one sentence:** the app moved from one PC to a free public site, and testing it there exposed a login limit that counted proxies instead of people.
+
+| Piece | Choice | Why |
+|---|---|---|
+| App | Render, free | Runs Python apps straight from GitHub |
+| Database | Neon, free | Does not expire. Render's free database does, after 30 days |
+| Server | gunicorn, 1 worker and 4 threads | One shared login count, and slow searches do not block other visitors |
+| Deployment | Render deploys `master` after the tests pass | Code that fails its tests is not deployed |
+
+### 1. The login limit counted proxies, not people
+
+- **Symptom:** after a PC used up the 10 login page visits a minute, a phone on mobile data was blocked too.
+- **Background:** visitors reach the app through proxies, which are middleman servers. The visitor's real address is in a header called `X-Forwarded-For`, and each proxy adds one address to the end. Anyone can send a fake header, so only entries added by the host's proxies can be trusted.
+- **Root cause:** the app was set to trust 1 proxy, so it used the last address in the list. That belonged to a Render proxy, not the visitor.
+- **A misleading result:** the phone test then passed without any fix. A larger test, 30 visits in a few seconds, let 19 through with the blocks scattered among them. The proxy changes between requests, so the phone had only been lucky.
+- **How it was found:** the server log was set to print the header for a few minutes. It held 3 addresses, with the visitor's first.
+- **Fix:** `TRUSTED_PROXIES=3`, so the app uses the third address from the right.
+- **Why not just use the first address?** Fake addresses land at the front. An attacker could send a new one each time and never be limited.
+
+| Live test | Trusting 1 | Trusting 3 |
+|---|---|---|
+| 30 quick visits, limit 10 | 19 allowed, mixed with blocks | First 10 allowed, then all blocked |
+| 12 more visits with fake addresses | 5 allowed | 0 allowed |
+
+- **Where:** `create_app` in `app/__init__.py`, and `TRUSTED_PROXIES` on Render
+
+### 2. One worker, four threads
+
+- **Worker:** a running copy of the app, with its own memory. **Thread:** handles one request at a time inside a worker, and shares its memory.
+- **Problem:** login limits are counted in memory, so each extra worker keeps its own count. But one worker without threads can only answer one request at a time.
+- **Measured with a limit of 10:**
+
+| Setup | Logins allowed out of 60 | Health check during a 4-second request |
+|---|---|---|
+| 4 workers | 40 | Instant |
+| 1 worker, no threads | 10 | Waited 3.5 seconds |
+| **1 worker, 4 threads** | **10** | **Instant** |
+
+- **Limit of this choice:** more traffic would need more workers, and then the counts should move to shared storage such as Redis. Restarting the app also resets the counts.
+
+### 3. Health check
+
+- **What:** Render opens `/healthz` every few seconds to see that the app is running. It restarts the app after a minute of failures.
+- **No rate limit:** the default of 50 requests an hour would block the checks.
+- **No database query:** constant checks would keep Neon awake and use up its free monthly hours. It proves the app is running, not that the database works.
+
+### 4. Signup failed on the first deploy
+
+- **Symptom:** the login page and health check worked, but signup returned 500.
+- **Likely cause:** the Render service was left over from the old version, so its `DATABASE_URL` probably still pointed to the old database. The error log was not checked.
+- **Fix:** pointed it at Neon, and signup worked.
+
+### Likely interview questions
+
+- **What is the difference between CI and CD?** CI tests every change. CD puts a change online once it passes.
+- **Why threads instead of more workers?** The app mostly waits for Google and the database, and threads share one login count.
+- **How do you know the limit works?** It was tested on the live site with 30 quick visits and with fake addresses, not only in the automated tests.
+- **Why did the automated tests not catch it?** They check the logic for a given number of proxies. Only the live site could show what that number is.
+
 ## In my own words (2026-12-28)
 
 My understanding of the main fixes, from explaining them back. Reread this first before an interview.
@@ -209,6 +270,8 @@ My understanding of the main fixes, from explaining them back. Reread this first
 - **Security:** users can always change what their browser sends. I cannot stop that, but I control what the server accepts and saves.
 
 - **Why preferences have their own table (2026-12-29):** saving 2 extra Try ratings in `cuisine_stats` would make a user's statistics wrong, because those only count restaurants they have really seen. We also store a price range and a vegetarian choice, which do not belong there.
+- **Why the health check skips the database (2026-12-30):** Render checks it constantly, so it would keep Neon running and use up the free hours. The app could then be unusable until the next month.
+- **How the login limit finds the visitor (2026-12-30):** the app counts tries per IP address and blocks that address when it goes over. With 1 trusted proxy it only looked at the rightmost address. It should start from the right and go 2 more to the left.
 - **How the summary shows an address that is not in the database (2026-12-29):** it is in the session cookie with the rest of the suggestions. The browser sends the cookie back with every request.
 
 ### The data leak, step by step
@@ -270,16 +333,18 @@ Updated at the end of every phase. An entry is **Ready** only when the work is f
 - Closed a flaw that let any user alter shared restaurant data, added CSRF protection and server-side validation, and removed all 10 known vulnerabilities in the listed dependencies.
 
 **Automated testing**
-- Built a CI pipeline with GitHub Actions and PostgreSQL that runs 58 tests in about a minute and blocks merging when any fail, covering API failures, security, transactions and model training.
+- Built a CI pipeline with GitHub Actions and PostgreSQL that runs 62 tests in about a minute and blocks merging when any fail, covering API failures, security, transactions and model training.
 
 **Mobile layout (Phase 3)**
 - Made all nine main pages fit phone screens and added loading feedback that prevents duplicate paid API calls.
 
-### Waiting on work
-
 **Hosting (Phase 4)**
-- Deployed the app to [host] with HTTPS and a health check, running at $[X] a month.
-- _Measure: monthly cost, typical and slowest response times._
+- Deployed the app on Render with a Neon PostgreSQL database, HTTPS, health checks and deployment gated on passing tests, at $0 a month.
+
+**Rate limiting behind proxies (Phase 4)**
+- Found and fixed a live login limit that tracked proxy servers instead of visitors, then confirmed with a 30-request test that it allows exactly 10 and cannot be bypassed with forged headers.
+
+### Waiting on work
 
 **Docker (Phase 4, optional)**
 - Containerized the app and PostgreSQL with Docker Compose, replacing [X] setup steps with one command.

@@ -64,6 +64,17 @@ Users who had a model before the form existed skip it, and their Try rates use r
 - **Database:** functions in `data/` do not catch errors or commit. The route logs the error and shows the error page (status 500).
 - **Saving:** the caller commits once the whole action has worked, so a rating or an account deletion saves completely or not at all.
 
+## Hosting
+
+```
+Visitor -> Render's proxies -> gunicorn (1 worker, 4 threads) -> Flask app -> Neon PostgreSQL
+```
+
+- **Deploying:** a merge into `master` runs the tests, and Render is set to deploy after they pass.
+- **Rate limits** are counted in the worker's memory, so there must only be one worker. The visitor's IP is the third address from the right in `X-Forwarded-For` (`TRUSTED_PROXIES=3`). Recheck that number after changing hosts.
+- **Health check:** Render opens `/healthz`, which has no rate limit and does not use the database.
+- **Settings** are entered by hand in Render. The service does not read `render.yaml`, which describes the same setup for creating a new one.
+
 ## File map
 
 | File | Responsibility |
@@ -79,8 +90,10 @@ Users who had a model before the form existed skip it, and their Try rates use r
 | `data/data_functions.py` | Database connection and join queries |
 | `data/*_data.py` | Table creation and queries, one file per table |
 | `tests/`, `pytest.ini` | Automated tests, using a temporary database and a fake Google |
-| `.github/workflows/ci.yml` | Runs the tests on pull requests and pushes to `dev` and `master` |
-| `testing/`, `test_postgres.py` | Manual scripts that use real databases; not automated tests |
+| `.github/workflows/ci.yml` | Runs the tests, then checks that gunicorn starts, on pull requests and pushes to `dev` and `master` |
+| `render.yaml`, `Procfile`, `.python-version` | Hosting setup: start command and Python version |
+| `.env.example` | Every setting the app reads, without real values |
+| `model_testing/`, `test_postgres.py` | Manual scripts that use real databases; not automated tests |
 | `instance/*.db` | Old SQLite data, not used by the app |
 
 ## Tests
@@ -116,6 +129,7 @@ Names are case-sensitive on Linux and in Docker, so use them exactly as shown.
 | `GOOGLE_API_KEY` | Always | Google Places API (New) |
 | `POSTGRES_HOST`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Without `DATABASE_URL` | Database connection (port is always 5432) |
 | `POSTGRES_DB_PROD` | Without `DATABASE_URL` | The app's database, including when run locally |
-| `POSTGRES_DB_TEST` | Manual scripts only | Database for the scripts in `testing/` |
+| `POSTGRES_DB_TEST` | Manual scripts only | Database for the scripts in `model_testing/` |
 | `DATABASE_URL` | Optional | Full connection string that replaces the `POSTGRES_*` values, unless it starts with `postgresql://localhost` |
+| `TRUSTED_PROXIES` | Live site only | How many of the host's proxies visitors pass through. 3 on Render, unset locally |
 | `PORT` | Optional | Web port; `run.py` defaults to 5000 |
