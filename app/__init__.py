@@ -4,6 +4,7 @@ from dotenv import load_dotenv
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from flask_wtf.csrf import CSRFProtect
+from werkzeug.middleware.proxy_fix import ProxyFix
 import os
 
 limiter = Limiter(
@@ -32,6 +33,13 @@ def create_app():
 
     #The form token lasts as long as the login session instead of a fixed hour
     app.config["WTF_CSRF_TIME_LIMIT"] = None
+
+    #On the live site, visitors arrive through the host's proxies, so rate limits need the visitor's IP from
+    #the X-Forwarded-For header. Visitors can fake that header, so only the last entries, the ones added by
+    #the host's own proxies, are trusted. TRUSTED_PROXIES is how many there are (0 when run locally)
+    trusted_proxies = int(os.environ.get("TRUSTED_PROXIES") or 0)
+    if trusted_proxies:
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=trusted_proxies, x_proto=0, x_host=0)
 
     #Initialize limiter and form protection
     limiter.init_app(app)

@@ -8,7 +8,7 @@ import requests
 from api import api_function
 from data import data_functions, user_data
 from ML import ml_model
-from app import limiter
+from app import create_app, limiter
 
 
 def count(db, table):
@@ -118,6 +118,32 @@ def test_health_check_is_never_rate_limited(browser, monkeypatch):
 
     # The default limit is 50 an hour, so 60 checks would fail without the exemption
     assert [browser.get("/healthz").status_code for _ in range(60)] == [200] * 60
+
+
+def open_login(monkeypatch, trusted_proxies, forwarded_for):
+    """Opens the login page once per X-Forwarded-For value, with rate limits on. Returns the status codes."""
+    monkeypatch.setenv("TRUSTED_PROXIES", trusted_proxies)
+    monkeypatch.setattr(limiter, "enabled", True)
+    client = create_app().test_client()
+    limiter.reset()
+    return [client.get("/login", headers={"X-Forwarded-For": value}).status_code for value in forwarded_for]
+
+
+def test_visitors_behind_the_proxy_have_separate_limits(monkeypatch):
+    # The first visitor uses up the 10 a minute. The second is not affected
+    visits = ["203.0.113.1"] * 11 + ["203.0.113.2"]
+    assert open_login(monkeypatch, "1", visits) == [200] * 10 + [429, 200]
+
+
+def test_faked_visitor_ip_does_not_avoid_the_limit(monkeypatch):
+    # The visitor sends a new fake IP each time, and the proxy adds the real one at the end
+    visits = [f"198.51.100.{n}, 203.0.113.1" for n in range(11)]
+    assert open_login(monkeypatch, "1", visits) == [200] * 10 + [429]
+
+
+def test_forwarded_ip_is_ignored_without_a_proxy(monkeypatch):
+    visits = [f"198.51.100.{n}" for n in range(11)]
+    assert open_login(monkeypatch, "", visits) == [200] * 10 + [429]
 
 
 def test_statistics_page_explains_when_there_is_no_data(user, db):
