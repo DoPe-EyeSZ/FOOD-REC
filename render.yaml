@@ -1,0 +1,23 @@
+# Tells Render how to build and run the site. Secrets are typed into Render, never written here.
+services:
+  - type: web
+    name: food-rec
+    runtime: python
+    plan: free
+    region: oregon                      # Create the Neon database in Oregon too, so they are close together
+    branch: master
+    autoDeployTrigger: checksPass       # Deploy new commits on master only after the GitHub tests pass
+    buildCommand: pip install -r requirements.txt
+    # One worker, because login limits are counted in its memory. Four threads share that count,
+    # and keep the site answering while another visitor waits for Google
+    startCommand: gunicorn --workers 1 --threads 4 run:app
+    healthCheckPath: /healthz
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true             # Render makes a random one
+      - key: GOOGLE_API_KEY
+        sync: false                     # Render asks for this value
+      - key: DATABASE_URL
+        sync: false
+      - key: TRUSTED_PROXIES
+        value: "1"                      # Starting value. Check it on the live site
