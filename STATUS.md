@@ -8,12 +8,18 @@
 
 ## Pick up here
 
-**Where things are (2026-12-30):** the site is back online, for $0 a month, about two days early. All 62 tests pass.
+**Where things are (2026-12-30):** the site is live for $0 a month, about two days early. Signup, search and rating work on a phone, and all 62 tests pass. Phase 4 is finished except Docker, which is optional.
 
-1. [ ] Ryan: merge `dev` into `master`
-2. [ ] Ryan and Claude: choose a few small front end changes, then make them one at a time
-3. [ ] Ryan: practice the answers in `INTERVIEW.md`, and pick the resume bullets ([Phase 5](#phase-5-wrap-up-jan-3))
-4. [ ] Ryan: add the live link to LinkedIn
+**Front end (work on the `front-end-tweaks` branch, already created from `dev`)**
+1. [ ] Claude: look through every page on desktop and phone sizes, and suggest about three small changes that would help most
+2. [ ] Ryan: pick which ones to do, and share a site whose look you like, if you have one
+3. [ ] Make the changes one at a time. Ryan tries each one in the browser
+4. [ ] Ryan: open a pull request into `dev`, then one from `dev` into `master`. Render should deploy it by itself
+
+**Then finish [Phase 5](#phase-5-wrap-up-jan-3)**
+5. [ ] Ryan: practice `INTERVIEW.md` with Claude, one question at a time. Say "quiz me on INTERVIEW.md"
+6. [ ] Ryan: pick the strongest resume bullets
+7. [ ] Ryan: add the live link to LinkedIn
 
 **To run the app:** `python run.py`, then open <http://localhost:5000>
 **To run the tests:** `python -m pytest -v` (PostgreSQL must be running; Windows starts it automatically)
@@ -37,7 +43,8 @@
 
 ## Priorities
 
-1. Wrap up: interview topics, resume bullets and the live link on LinkedIn
+1. A few small front end changes
+2. Wrap up: interview practice, resume bullets and the live link on LinkedIn
 
 **If time runs short:** cut visual polish, Docker and the database backup.
 
