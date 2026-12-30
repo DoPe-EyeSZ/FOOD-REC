@@ -24,8 +24,8 @@ import pytest
 
 from api import api_function
 from app import create_app, limiter
-from data import (cuisine_data, data_functions, interact_data, restaurant_data,
-                  user_data, user_model_data)
+from data import (cuisine_data, data_functions, interact_data, preference_data,
+                  restaurant_data, user_data, user_model_data)
 
 
 # ---------- Database ----------
@@ -53,6 +53,7 @@ def database():
     interact_data.create_interact_table(connection)
     cuisine_data.create_cuisine_table(connection)
     user_model_data.create_user_models_table(connection)
+    preference_data.create_preferences_table(connection)
     connection.commit()
     connection.close()
 
@@ -67,7 +68,7 @@ def db(database):
     connection = data_functions.get_connection("prod")
     connection.autocommit = True        # Always see what the app has just saved
     with connection.cursor() as cursor:
-        cursor.execute("TRUNCATE users, restaurants, user_interactions, cuisine_stats, user_models "
+        cursor.execute("TRUNCATE users, restaurants, user_interactions, cuisine_stats, user_models, user_preferences "
                        "RESTART IDENTITY")
     yield connection
     connection.close()
@@ -90,6 +91,7 @@ class FakeGoogle:
 
     def __init__(self):
         self.restaurants = 20       # How many restaurants to return
+        self.cuisine = "thai_restaurant"
         self.status_code = 200
         self.error = None           # An exception to raise, such as a timeout
         self.calls = []             # The options of every request the app made
@@ -106,10 +108,12 @@ class FakeGoogle:
 
         places = [{"id": f"place-{n}",
                    "displayName": {"text": f"Restaurant {n}"},
+                   "formattedAddress": f"{n} Main St, Alhambra, CA",
+                   "servesVegetarianFood": True,
                    "rating": 4.5,
                    "userRatingCount": 100 + n,
                    "priceLevel": "PRICE_LEVEL_MODERATE",
-                   "primaryType": "thai_restaurant",
+                   "primaryType": self.cuisine,
                    "dineIn": True} for n in range(self.restaurants)]
         routes = [{"legs": [{"duration": "600s"}]} for _ in places]
         return {"places": places, "routingSummaries": routes}
@@ -160,7 +164,15 @@ def browser(app, db):
 
 
 @pytest.fixture
-def user(browser):
-    """A visitor who has just signed up, so they are logged in as user 1."""
+def new_user(browser):
+    """Has just signed up as user 1, and has not filled in the preferences form."""
     assert browser.signup().status_code == 302
     return browser
+
+
+@pytest.fixture
+def user(new_user):
+    """User 1, who likes Thai food at $$ and is ready to search."""
+    response = new_user.post("/preferences", token_page="/preferences", cuisines=["thai"], price_level="3")
+    assert response.location == "/user_submission"
+    return new_user

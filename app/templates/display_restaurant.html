@@ -5,20 +5,19 @@
 {% block content %}
 <div class="restaurant-card">
     <h1 class="restaurant-name">{{ displayed_restaurant["name"] }}</h1>
+    {% if displayed_restaurant["address"] %}<p class="restaurant-address">{{ displayed_restaurant["address"] }}</p>{% endif %}
 
     <div class="restaurant-details">
         <p><strong>Cuisine:</strong> {{ displayed_restaurant["cuisine"].title() }}</p>
         <p><strong>Rating:</strong> {{ displayed_restaurant["rating"] }} stars ({{ displayed_restaurant["rating_count"] }} reviews)</p>
         <p><strong>Price Level:</strong> {{ displayed_restaurant["price_level"] }}</p>
-        {% if not training%}
-            <p><strong>Drive Time:</strong> {{ (displayed_restaurant["drive_time"] / 60) | round(1) }} minutes</p>
-        {% endif %}
+        <p><strong>Drive Time:</strong> {{ (displayed_restaurant["drive_time"] / 60) | round(1) }} minutes</p>
 
         <p><strong>Available Options:</strong></p>
         <ul class="options-list">
             {% if displayed_restaurant["dineIn"] == 1 %}<li>Offers dine-in</li>{% endif %}
             {% if displayed_restaurant["takeout"] == 1 %}<li>Offers takeout</li>{% endif %}
-            {% if displayed_restaurant["vegan"] == 1 %}<li>Vegan options available</li>{% endif %}
+            {% if displayed_restaurant["vegan"] == 1 %}<li>Vegetarian options available</li>{% endif %}
         </ul>
 
         <p><strong>Status:</strong> 

@@ -14,6 +14,7 @@ Summary
         {% for restaurant in displayed_restaurants %}
             <div class="summary-card">
                 <h2 class="summary-card-title">{{ restaurant["name"] }}</h2>
+                {% if restaurant["address"] %}<p class="restaurant-address">{{ restaurant["address"] }}</p>{% endif %}
                 
                 <p><strong>Cuisine:</strong> {{ restaurant["cuisine"].title() }}</p>
                 <p><strong>Rating:</strong> {{ restaurant["rating"] }} stars ({{ restaurant["rating_count"] }} reviews)</p>
@@ -24,7 +25,7 @@ Summary
                 <ul class="options-list">
                     {% if restaurant["dine_in"] == 1 %}<li>Offers dine-in</li>{% endif %}
                     {% if restaurant["take_out"] == 1 %}<li>Offers takeout</li>{% endif %}
-                    {% if restaurant["vegan"] == 1 %}<li>Vegan options available</li>{% endif %}
+                    {% if restaurant["vegan"] == 1 %}<li>Vegetarian options available</li>{% endif %}
                 </ul>
                 
                 <p><strong>Status:</strong> 

@@ -1,0 +1,48 @@
+{% extends "logged_in_base.html" %}
+
+{% block title %}Your Preferences{% endblock %}
+
+{% block content %}
+<div class="preferences-container">
+    <h1 class="signup-title">What Do You Like?</h1>
+    <p class="preferences-note">This helps us pick your first suggestions. After that, we learn from what you try and pass on.</p>
+
+    <form action="{{ url_for('submission.preferences') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <fieldset class="preferences-group">
+            <legend>Cuisines (select all you like)</legend>
+            <div class="preferences-grid">
+                {% for value, (label, types) in cuisines.items() %}
+                    <label class="preference-option">
+                        <input type="checkbox" name="cuisines" value="{{ value }}" {% if value in request.form.getlist("cuisines") %}checked{% endif %}>
+                        {{ label }}
+                    </label>
+                {% endfor %}
+            </div>
+        </fieldset>
+
+        <fieldset class="preferences-group">
+            <legend>Usual price per person</legend>
+            <div class="preferences-grid">
+                {% for value, label in price_ranges.items() %}
+                    <label class="preference-option">
+                        <input type="radio" name="price_level" value="{{ value }}" required {% if request.form.get("price_level") == value|string %}checked{% endif %}>
+                        {{ label }}
+                    </label>
+                {% endfor %}
+            </div>
+        </fieldset>
+
+        <fieldset class="preferences-group">
+            <legend>Optional</legend>
+            <label class="preference-option">
+                <input type="checkbox" name="vegetarian" value="1" {% if request.form.get("vegetarian") == "1" %}checked{% endif %}>
+                I prefer places with vegetarian options
+            </label>
+        </fieldset>
+
+        <button type="submit" class="btn-primary">Save and Continue</button>
+    </form>
+</div>
+{% endblock %}

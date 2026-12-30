@@ -25,8 +25,8 @@ def can_train(rows):
 
 
 #Trains a scaler and model on rows whose cuisine is replaced by its acceptance share
-def fit_model(rows, shares):
-    features, response = api_function.insert_frequency(rows, shares)
+def fit_model(rows, shares, liked=None):
+    features, response = api_function.insert_frequency(rows, shares, liked)
     scaler = StandardScaler()
     model = LogisticRegression(max_iter=1000, C=1.0)
     model.fit(scaler.fit_transform(features), response)
@@ -34,14 +34,14 @@ def fit_model(rows, shares):
 
 
 #Scores rows the model has not seen. Shares must come from the training rows only
-def score_model(model, scaler, rows, shares):
-    features, response = api_function.insert_frequency(rows, shares)
+def score_model(model, scaler, rows, shares, liked=None):
+    features, response = api_function.insert_frequency(rows, shares, liked)
     return model.score(scaler.transform(features), response)
 
 
 #Cross validation without data leakage: in every round, the cuisine shares, the scaler
 #and the model learn only from the training rows, never from the rows being scored
-def cross_validate(rows):
+def cross_validate(rows, liked=None):
     response = [row[-1] for row in rows]
     accepted = sum(response)
     folds = min(5, accepted, len(rows) - accepted)      #Every fold needs both answers
@@ -54,15 +54,16 @@ def cross_validate(rows):
         train_rows = [rows[i] for i in train_index]
         test_rows = [rows[i] for i in test_index]
 
-        shares = api_function.cuisine_shares(train_rows)
-        model, scaler = fit_model(train_rows, shares)
-        scores.append(score_model(model, scaler, test_rows, shares))
+        shares = api_function.cuisine_shares(train_rows, liked)
+        model, scaler = fit_model(train_rows, shares, liked)
+        scores.append(score_model(model, scaler, test_rows, shares, liked))
 
     return scores
 
 
-#Returns None, without saving, when the ratings do not have enough variety to learn from
-def train_save_model(connection, user_id, coldstart, prod_mode):
+#Returns None, without saving, when the ratings do not have enough variety to learn from.
+#"liked" is the cuisines selected on the setup form. Suggestions must use the same ones as training
+def train_save_model(connection, user_id, coldstart, prod_mode, liked=None):
 
 
     #Gathers all feature data
@@ -76,21 +77,21 @@ def train_save_model(connection, user_id, coldstart, prod_mode):
     #(1) Measure accuracy on ratings the model has not seen
     train_rows, test_rows = train_test_split(feature_data, test_size=0.2, random_state=42,
                                              stratify=[row[-1] for row in feature_data])
-    train_shares = api_function.cuisine_shares(train_rows)
-    test_model, test_scaler = fit_model(train_rows, train_shares)
+    train_shares = api_function.cuisine_shares(train_rows, liked)
+    test_model, test_scaler = fit_model(train_rows, train_shares, liked)
 
-    train_score = score_model(test_model, test_scaler, train_rows, train_shares)
-    test_score = score_model(test_model, test_scaler, test_rows, train_shares)
+    train_score = score_model(test_model, test_scaler, train_rows, train_shares, liked)
+    test_score = score_model(test_model, test_scaler, test_rows, train_shares, liked)
     print(f"Train: {train_score:.1%}, Test: {test_score:.1%}, Diff: {abs(train_score-test_score):.1%} \n")
 
-    cv_scores = cross_validate(feature_data)
+    cv_scores = cross_validate(feature_data, liked)
     cv_mean = sum(cv_scores) / len(cv_scores)
     print(f"CV score results: {[f'{cv:.1%}' for cv in cv_scores]} \n")
 
 
     #(2) Train the model that gets saved on every rating, with the same shares used when suggesting
-    frequency = api_function.find_frequency(connection, user_id)
-    logistic_model, logistic_scaler = fit_model(feature_data, frequency)
+    frequency = api_function.find_frequency(connection, user_id, liked)
+    logistic_model, logistic_scaler = fit_model(feature_data, frequency, liked)
 
     if not (coldstart or prod_mode):
         #LOGISTIC REGRESSION FEATURE IMPORTANCE
@@ -111,7 +112,7 @@ def train_save_model(connection, user_id, coldstart, prod_mode):
             print(f"{name:15} {imp:.3f} {bar} \n")
             
             
-        test_features, y_test = api_function.insert_frequency(test_rows, train_shares)
+        test_features, y_test = api_function.insert_frequency(test_rows, train_shares, liked)
         prediction = test_model.predict(test_scaler.transform(test_features))
         # VISUALIZATION
         print(f"\n{'='*60}")
