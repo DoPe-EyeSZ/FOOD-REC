@@ -25,12 +25,12 @@ api/api_function.py ----> Google Places API (New), Nearby Search
 
 1. `submission.html` reads the browser location and posts it with a maximum distance to `/user_submission`.
 2. The route loads the user's saved model and scaler from `user_models`.
-3. Google returns up to 20 nearby places, which are flattened into dicts. Places without a driving route are skipped.
+3. Google returns up to 20 nearby places, which are flattened into dicts. Places without a driving route are skipped. The address is only shown on the page, so it stays in the session and is not saved in the database.
 4. Each cuisine is replaced by the user's Try rate for it, which starts from the setup form (see [New users](#new-users-cold-start)).
 5. The model scores each place on nine features: dine-in, takeout, vegetarian, price, cuisine share, rating, rating count, open now and drive time.
 6. The top 5 plus up to 5 random others are shuffled and kept in the signed session cookie. With no model yet, places are ranked by the setup form instead.
 7. `/show_restaurant` shows one at a time. Each Try/Pass goes to `/process_response`. The browser sends only the place ID and the answer; the details saved come from the session.
-8. After the last one, `summary.html` compares each choice with the model's prediction.
+8. After the last one, `summary.html` compares each choice with the model's prediction, if there was a model.
 
 ### New users (cold start)
 
@@ -52,11 +52,14 @@ Users who had a model before the form existed skip it, and their Try rates use r
 ### Security
 
 - **Forms:** every form carries a CSRF token, checked by Flask-WTF.
+- **Logout:** only the Logout button (a form post) logs out. Opening `/logout` does nothing.
+- **Rate limits:** set per route by Flask-Limiter and kept in memory, so they reset on restart. Account deletion allows 5 password attempts an hour.
 - **Input:** search, rating and signup values are checked on the server. Bad values get status 400.
 - **Cookies:** `Secure`, `HttpOnly` and `SameSite=Lax`. `run.py` turns `Secure` off for local HTTP.
 
 ### When something fails
 
+- **Location:** the browser gives up after 10 seconds, and the page says whether access was denied or the location was not found.
 - **Google:** `search_restaurants` raises `PlacesAPIError` for a timeout, connection failure or rejected search. The user sees a "try again" message (status 502).
 - **Database:** functions in `data/` do not catch errors or commit. The route logs the error and shows the error page (status 500).
 - **Saving:** the caller commits once the whole action has worked, so a rating or an account deletion saves completely or not at all.
@@ -75,8 +78,18 @@ Users who had a model before the form existed skip it, and their Try rates use r
 | `api/api_function.py` | Google Places request, parsing, cuisine encoding |
 | `data/data_functions.py` | Database connection and join queries |
 | `data/*_data.py` | Table creation and queries, one file per table |
+| `tests/`, `pytest.ini` | Automated tests, using a temporary database and a fake Google |
+| `.github/workflows/ci.yml` | Runs the tests on pull requests and pushes to `dev` and `master` |
 | `testing/`, `test_postgres.py` | Manual scripts that use real databases; not automated tests |
 | `instance/*.db` | Old SQLite data, not used by the app |
+
+## Tests
+
+`python -m pytest` creates a database called `food_rec_pytest`, runs the tests in `tests/` and deletes it. Google is always replaced by a fake, so no test makes a paid call.
+
+GitHub Actions runs the same tests with its own PostgreSQL. `dev` and `master` only accept pull requests, and the tests must pass before merging.
+
+The loading states and phone layout are not covered, because they need a real browser.
 
 ## Database schema
 
