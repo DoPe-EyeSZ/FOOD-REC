@@ -3,22 +3,32 @@
 **Updated:** 2026-12-29 | **Deadline:** 2027-01-03, before the ESP32 project starts on Jan 4
 
 **Goal:** a reliable, live project where Ryan can justify every decision in an interview.
-**Next:** merge the preferences form into `dev`, then the restaurant cards. Phases 1 and 2 and the automated tests are merged into `master`.
+**Next:** try the new restaurant cards, then the loading state. The preferences form is merged into `dev`. Phases 1 and 2 and the automated tests are merged into `master`.
 
 ## Pick up here
 
-**Where things are (2026-12-29):** the preferences form is pushed on `phase-3-cold-start`, and Ryan tried it with real searches. The fixes from that trial are **not committed yet**. All 55 tests pass.
+**Where things are (2026-12-29):** the preferences form and the fixes from Ryan's trial are merged into `dev` (pull request #3), but not into `master` yet. The restaurant cards are built on `restaurant-cards`, but **not committed yet**. All 58 tests pass.
 
-**Fixed after the trial:**
+1. [x] Ryan: merge pull request #3 into `dev`
+2. [x] Restaurant cards: added the address, and changed "vegan" to "vegetarian", on the rating and summary pages
+    - [ ] Ryan: try a real search, then commit, push and open a pull request into `dev`
+3. [ ] Loading state: the search button shows "Finding restaurants…" and cannot be clicked twice
+4. [ ] Phone layout: readable text, nothing cut off, and Try and Pass buttons that are easy to tap
+5. [ ] Merge `dev` into `master`, then start Phase 4
+6. [ ] Ryan: delete the merged branches `add-tests`, `phase-1-reliability-fixes`, `phase-2-security` and `phase-3-cold-start`
+
+**What changed in the plan:**
+- New users fill in a preferences form instead of rating 30 restaurants, so the "7 of 30" counter is no longer needed
+- The first model trains at 20 ratings instead of 30
+- The price labels were fixed with the form, so `$` means the same thing everywhere
+- Logging out now needs the Logout button, which was a backlog item
+- The UI makeover waits until the site is online
+
+**Fixed after Ryan's trial:**
 - Statistics shows "No data yet" instead of a blank page
-- Only wrong passwords count toward the account deletion limit (5 per hour), not opening the page
-- Only the Logout button logs out, not opening or reloading `/logout`
+- Only password attempts count toward the account deletion limit (5 per hour), not opening the page
+- Opening or reloading `/logout` no longer logs anyone out
 - The home page sends a logged-in user to the app instead of showing the login form
-
-1. [ ] Ryan: try the fixes, then commit and push
-2. [ ] Ryan: open a pull request into `dev` and merge it when it is green
-3. [ ] Next piece: restaurant cards (address and "vegan" label), on a new branch from `dev`
-4. [ ] Ryan: delete the merged branches `add-tests`, `phase-1-reliability-fixes` and `phase-2-security`
 
 **To run the tests:** `python -m pytest -v`
 
@@ -34,7 +44,8 @@
 - [x] Fixed the reliability bugs (Phase 1)
 - [x] Fixed the main security gaps (Phase 2)
 - [x] Tests run on GitHub and must pass before merging
-- [x] Built the preferences form and connected it to ranking and training (not merged yet)
+- [x] Built the preferences form and connected it to ranking and training
+- [x] Fixed the statistics, logout and account deletion issues from Ryan's trial
 
 ## Priorities
 
@@ -108,9 +119,9 @@ New users fill in one short form instead of rating 30 restaurants, then go strai
 - [x] **Ranking:** order suggestions by the form answers until the model takes over
     - [x] Selected cuisines start high, and all others start in the middle
     - [x] The model takes over at 20 ratings, with at least 2 Try and 2 Pass
-- [ ] **Restaurant cards:** show the address, and fix the "vegan" label (price labels are done)
-- [ ] Loading state while Google searches run
-- [ ] Restaurant cards that work on phones
+- [x] **Restaurant cards:** show the address, and change "vegan" to "vegetarian" (price labels are done)
+- [ ] **Loading state** while Google searches run
+- [ ] **Phone layout** for the form, search, rating and summary pages
 - [ ] Tests for each step (form and ranking are done)
 
 **Price ranges (approximate):** $ is under $10, $$ is $11-30, $$$ is $31-60, $$$$ is over $60. Google sends a category, not dollar amounts.

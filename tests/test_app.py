@@ -1,4 +1,6 @@
 """The whole app, used through its pages with a temporary database and a fake Google."""
+import re
+
 import psycopg2
 import pytest
 import requests
@@ -302,6 +304,30 @@ def test_same_answer_every_time_does_not_break_training(user, db):
     assert response.status_code == 200
     assert "almost all the same" in response.text
     assert count(db, "user_models") == 0
+
+
+def test_cards_show_the_address_and_vegetarian_label(user, google):
+    google.restaurants = 1
+    search(user)
+
+    card = user.get("/show_restaurant").text
+    summary = rate_all_suggestions(user).text
+
+    for page in (card, summary):
+        assert "0 Main St, Alhambra, CA" in page
+        assert "Vegetarian options available" in page
+
+
+def test_each_address_stays_with_its_own_restaurant(user, google):
+    google.restaurants = 5
+    search(user)
+
+    summary = rate_all_suggestions(user).text
+
+    # On the summary, each name must come right before its own address
+    found = re.findall(r"Restaurant (\d+)</h2>\s*<p class=\"restaurant-address\">(\d+) Main St", summary)
+    assert len(found) == 5
+    assert all(name == address for name, address in found)
 
 
 def test_summary_works_with_fewer_than_ten_restaurants(user, google):

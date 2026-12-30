@@ -108,6 +108,8 @@ class FakeGoogle:
 
         places = [{"id": f"place-{n}",
                    "displayName": {"text": f"Restaurant {n}"},
+                   "formattedAddress": f"{n} Main St, Alhambra, CA",
+                   "servesVegetarianFood": True,
                    "rating": 4.5,
                    "userRatingCount": 100 + n,
                    "priceLevel": "PRICE_LEVEL_MODERATE",
