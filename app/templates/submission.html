@@ -18,7 +18,7 @@
 
     <div id="locationPrompt" class="info-box">
         <p>This application requires your location to find restaurants in your area.</p>
-        <button onclick="getLocation()" class="btn-primary">Allow Location Access</button>
+        <button id="locationButton" onclick="getLocation()" class="btn-primary">Allow Location Access</button>
     </div>
 
     <form action="{{ url_for('submission.user_submission') }}" method="POST" id="locationForm" class="signup-form location-form-hidden">
@@ -29,28 +29,63 @@
         <p class="form-label"><strong>Maximum Distance (miles):</strong></p>
         <input type="number" name="max_distance" placeholder="Enter distance (up to 30 miles)" min="1" max="30" required class="form-input">
         
-        <p><button type="submit" class="btn-primary">Find Restaurants</button></p>
+        <p><button type="submit" id="searchButton" class="btn-primary">Find Restaurants</button></p>
     </form>
 </div>
 
 <script>
-function getLocation() {
-    if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-            (position) => {
-                document.getElementById('lat').value = position.coords.latitude;
-                document.getElementById('lng').value = position.coords.longitude;
+const locationButton = document.getElementById('locationButton');
+const searchButton = document.getElementById('searchButton');
 
-                document.getElementById('locationPrompt').style.display = 'none';
-                document.getElementById('locationForm').style.display = 'block';
-            },
-            () => {
-                alert("Location access denied. Please enable location to use this app.");
-            }
-        );
-    } else {
+// Grays out a button so it cannot be clicked twice, and says what we are waiting for
+function showLoading(button, message) {
+    button.disabled = true;
+    button.textContent = message;
+}
+
+function resetButtons() {
+    locationButton.disabled = false;
+    locationButton.textContent = 'Allow Location Access';
+    searchButton.disabled = false;
+    searchButton.textContent = 'Find Restaurants';
+}
+
+// Runs only when the form is valid and about to be sent
+document.getElementById('locationForm').addEventListener('submit', () => showLoading(searchButton, 'Finding restaurants…'));
+
+// The Back button can bring this page back exactly as it was left, so reset it
+window.addEventListener('pageshow', resetButtons);
+
+function getLocation() {
+    if (!navigator.geolocation) {
         alert("Geolocation not supported by your browser");
+        return;
     }
+
+    showLoading(locationButton, 'Getting your location…');
+
+    navigator.geolocation.getCurrentPosition(
+        // Found the location
+        (position) => {
+            document.getElementById('lat').value = position.coords.latitude;
+            document.getElementById('lng').value = position.coords.longitude;
+
+            document.getElementById('locationPrompt').style.display = 'none';
+            document.getElementById('locationForm').style.display = 'block';
+        },
+        // Could not get it
+        (error) => {
+            resetButtons();
+
+            if (error.code === error.PERMISSION_DENIED) {
+                alert("Location access denied. Please enable location to use this app.");
+            } else {
+                alert("We couldn't find your location. Please try again.");
+            }
+        },
+        // Give up after 10 seconds
+        { timeout: 10000 }
+    );
 }
 </script>
 {% endblock %}
