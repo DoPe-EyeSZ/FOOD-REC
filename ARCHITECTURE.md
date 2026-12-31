@@ -83,6 +83,7 @@ Visitor -> Render's proxies -> gunicorn (1 worker, 4 threads) -> Flask app -> Ne
 | `config.py` | Reads the database settings |
 | `app/__init__.py` | Creates the app: cookie settings, form protection and rate limiter |
 | `app/routes/submission.py` | All routes: accounts, suggestions, ratings, stats |
+| `app/user_stats.py` | The math behind the statistics page. Uses no database |
 | `app/templates/`, `app/static/base.css` | Pages and styling |
 | `ML/reccomendation.py` | Fetches, scores and picks restaurants |
 | `ML/ml_model.py` | Trains, evaluates and saves a model |

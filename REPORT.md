@@ -259,6 +259,32 @@ Each attack was tried on the old code first, then on the new code, using a tempo
 - **How do you know the limit works?** It was tested on the live site with 30 quick visits and with fake addresses, not only in the automated tests.
 - **Why did the automated tests not catch it?** They check the logic for a given number of proxies. Only the live site could show what that number is.
 
+## Front end changes (2026-12-30)
+
+**In one sentence:** the app got a name, a consistent look and a more useful statistics page, without changing the model or the database tables.
+
+| Change | Why |
+|---|---|
+| Colors are named once at the top of `base.css` | The same color codes were repeated all over the file |
+| The login page says what the app does | The live link opens there, so it is a visitor's first impression |
+| The rating card shows progress, and open or closed at the top | The details most useful for a quick decision are easier to see |
+| The summary page shows the predicted chance of a Try first | It was in small gray text at the bottom |
+| The statistics page has charts and fun facts | It only had two lists of cuisines |
+
+### 1. Unknown hours were shown as closed
+
+- **Problem:** when Google sent no opening hours, the app showed the restaurant as closed. "We don't know" and "no" were saved as the same value.
+- **Fix:** a separate `hours_known` value, used only by the pages, which now say "Hours unknown".
+- **What stayed the same:** the model still gets 0 for unknown hours, as before, so existing models did not need retraining.
+- **Where:** `extract_api_data` in `api/api_function.py`
+
+### 2. Statistics that are fair
+
+- **Too few ratings:** a percentage needs at least 4 ratings. Below that, the page shows a dash or leaves the fact out.
+- **Try does not mean visited:** the page only says what the user said Try to.
+- **A limit checked against real data:** a hidden gem first needed 200 reviews or fewer, which matched none of the 209 highly rated places the main test user said Try to. Raising it to 500 gave 5 matches.
+- **Easy to test:** the math is in `app/user_stats.py`, which uses no database, so its tests run almost instantly.
+
 ## In my own words (2026-12-28)
 
 My understanding of the main fixes, from explaining them back. Reread this first before an interview.
@@ -333,7 +359,7 @@ Updated at the end of every phase. An entry is **Ready** only when the work is f
 - Closed a flaw that let any user alter shared restaurant data, added CSRF protection and server-side validation, and removed all 10 known vulnerabilities in the listed dependencies.
 
 **Automated testing**
-- Built a CI pipeline with GitHub Actions and PostgreSQL that runs 62 tests in about a minute and blocks merging when any fail, covering API failures, security, transactions and model training.
+- Built a CI pipeline with GitHub Actions and PostgreSQL that runs 80 tests in about a minute and blocks merging when any fail, covering API failures, security, transactions and model training.
 
 **Mobile layout (Phase 3)**
 - Made all nine main pages fit phone screens and added loading feedback that prevents duplicate paid API calls.
