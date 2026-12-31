@@ -2,7 +2,7 @@
 
 A restaurant recommender that learns what you like to eat. It finds nearby restaurants, ranks them by your preferences, then with a model trained only on your own Try/Pass choices, and keeps learning as you rate more.
 
-**Live demo:** <https://food-reccomender.onrender.com>
+**Live demo:** <https://dishcovery-7cky.onrender.com>
 
 _It runs on free hosting that sleeps when idle, so the first page can take a minute to load._
 

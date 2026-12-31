@@ -1,21 +1,21 @@
 # Status
 
-**Updated:** 2026-12-30 | **Deadline:** 2027-01-03, before the ESP32 project starts on Jan 4
+**Updated:** 2026-12-31 | **Deadline:** 2027-01-03, before the ESP32 project starts on Jan 4
 
 **Goal:** a reliable, live project where Ryan can justify every decision in an interview.
-**Live site:** <https://food-reccomender.onrender.com>
-**Next:** merge the front end changes and check the live site, then the rest of Phase 5.
+**Live site:** <https://dishcovery-7cky.onrender.com>
+**Next:** check the new live site on a phone, then the rest of Phase 5.
 
 ## Pick up here
 
-**Where things are (2026-12-30):** the site is live for $0 a month, about two days early. Signup, search and rating work on a phone, and all 80 tests pass. The front end changes are finished on `front-end-tweaks`, but they are not on the live site yet. Phase 4 is finished except Docker, which is optional.
+**Where things are (2026-12-31):** the site is live for $0 a month, about two days early. Signup, search and rating work on a phone, and all 80 tests pass. The front end changes are live, and the site has a new Dishcovery link. The old Render service is suspended. Phase 4 is finished except Docker, which is optional.
 
-**Front end (on the `front-end-tweaks` branch)**
+**Front end (merged into `master`)**
 1. [x] Claude: look through every page on desktop and phone sizes, and suggest changes
 2. [x] Ryan: pick the changes, the name (Dishcovery) and the colors
 3. [x] Make the changes. See [what changed](#front-end-changes-dec-30)
-4. [ ] Ryan: push, open a pull request into `dev`, then one from `dev` into `master`. Render should deploy it by itself
-5. [ ] Ryan: check the live site on a phone after it deploys
+4. [x] Ryan: merge into `dev`, then `master`, and move the site to a new Render service for the Dishcovery link
+5. [ ] Ryan: check the new link on a phone, including a search and a rating
 
 **Then finish [Phase 5](#phase-5-wrap-up-jan-3)**
 6. [ ] Ryan: pick the strongest resume bullets
@@ -43,11 +43,11 @@
 - [x] Deleted the merged branches
 - [x] Put the site back online with Render and Neon (Phase 4)
 - [x] Fixed the login limit on the live site, which counted proxies instead of visitors
-- [x] Redesigned the front end and expanded the statistics page (not live yet)
+- [x] Redesigned the front end and expanded the statistics page
 
 ## Priorities
 
-1. Get the front end changes onto the live site
+1. Check the new live site on a phone
 2. Wrap up: resume bullets, then the live link on LinkedIn, then a last check of `INTERVIEW.md`
 
 **If time runs short:** cut visual polish, Docker and the database backup.
@@ -150,7 +150,7 @@ The site went live on 2026-12-30. What changed and why is in the [report](REPORT
 
 ## Front end changes (Dec 30)
 
-Finished on `front-end-tweaks`, not merged into `dev` yet.
+Merged into `master` on 2026-12-30, and live at the new link since 2026-12-31.
 
 - [x] **Look:** the name Dishcovery, a clean font, and forest green, sage, cream and terracotta colors
 - [x] **Login page:** says what the app does, with a clear button to create an account
@@ -183,6 +183,11 @@ Finished on `front-end-tweaks`, not merged into `dev` yet.
 - The ratings behind the accuracy results are kept separately, in `instance/test_data_backup.db`.
 
 **Revisit if:** real people start using the site. Then schedule daily backups and test restoring them.
+
+**A new Render service for the Dishcovery link (2026-12-31).**
+
+- Renaming a Render service does not change its `onrender.com` link, so Ryan made a new service and suspended the old one.
+- Accounts and ratings were not affected, because they are stored in Neon.
 
 **Render for the app, Neon for PostgreSQL (2026-12-30).**
 
