@@ -11,7 +11,7 @@ PRICE_LABELS = {5: "Free", 4: "$", 3: "$$", 2: "$$$", 1: "$$$$"}
 MIN_RATINGS = 4         # Fewer than this is too few for a percentage
 HIGH_RATING = 4.5
 MIN_STREAK = 3
-GEM_REVIEWS = (10, 500)     # Few enough to be little known (Google mostly returns places with thousands), but enough to trust
+RISK_REVIEWS = 500      # More than this is not a risk. Google mostly returns places with thousands
 
 
 def percent(part, whole):
@@ -102,12 +102,10 @@ def crowd_or_critic(rows):
     return try_percent([row for row in rows if row["rating"] >= HIGH_RATING])
 
 
-def hidden_gem(rows):
-    """The best-rated place they said Try to that few people have reviewed."""
-    fewest, most = GEM_REVIEWS
-    gems = [row for row in rows if row["accepted"] and row["rating"] >= HIGH_RATING
-            and fewest <= row["rating_count"] <= most]
-    return max(gems, key=lambda row: (row["rating"], -row["rating_count"])) if gems else None
+def risk_taker(rows):
+    """The place with the fewest reviews that they said Try to. 0 is skipped, as it can mean Google sent no count."""
+    risks = [row for row in rows if row["accepted"] and row["rating_count"] and row["rating_count"] <= RISK_REVIEWS]
+    return min(risks, key=lambda row: row["rating_count"]) if risks else None
 
 
 def farthest_try(rows):
@@ -161,7 +159,7 @@ def all_stats(rows, cuisine_rows, preferences):
         "prices": price_pickiness(rows),
         "unpriced": unpriced(rows),
         "critic": crowd_or_critic(rows),
-        "gem": hidden_gem(rows),
+        "risk": risk_taker(rows),
         "farthest": farthest_try(rows),
         "streak": longest_streak(rows),
         "big_name": big_name(rows),

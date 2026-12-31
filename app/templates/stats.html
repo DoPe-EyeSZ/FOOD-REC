@@ -85,14 +85,14 @@ Your Stats
     </div>
 
     {# Each fact is left out until there are enough ratings for it #}
-    {% if stats["gem"] or stats["farthest"] or stats["streak"] or stats["big_name"] or stats["first"] is not none or stats["critic"] is not none or stats["vegetarian"] is not none %}
+    {% if stats["risk"] or stats["farthest"] or stats["streak"] or stats["big_name"] or stats["first"] is not none or stats["critic"] is not none or stats["vegetarian"] is not none %}
     <div class="stats-section stats-fun">
         <h2 class="stats-section-title">Fun Facts</h2>
         <div class="fun-facts">
-            {% if stats["gem"] %}
+            {% if stats["risk"] %}
             <div class="fun-fact">
-                <h3>Hidden gem</h3>
-                <p><strong>{{ stats["gem"]["name"] }}</strong> only has {{ stats["gem"]["rating_count"] }} reviews. You said Try.</p>
+                <h3>Risk taker</h3>
+                <p>You said Try to <strong>{{ stats["risk"]["name"] }}</strong>, which only has <strong>{{ stats["risk"]["rating_count"] }} review{{ "" if stats["risk"]["rating_count"] == 1 else "s" }}</strong>.</p>
             </div>
             {% endif %}
             {% if stats["farthest"] %}

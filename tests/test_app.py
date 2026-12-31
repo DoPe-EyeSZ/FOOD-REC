@@ -419,7 +419,7 @@ def test_statistics_page_shows_the_chart_and_fun_facts(user, db):
 
     page = user.get("/statistics").text
 
-    assert "<strong>Old Place</strong> has ★ 4.5 but only 100 reviews" in page
+    assert "<strong>Old Place</strong>, which only has <strong>100 reviews</strong>" in page
     assert "<strong>10 min</strong> for Old Place" in page
     assert "You said Try to <strong>75%</strong> of places rated 4.5" in page
     assert "Your longest streak is <strong>3</strong>" in page

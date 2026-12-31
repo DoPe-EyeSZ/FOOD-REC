@@ -33,14 +33,16 @@ def test_price_pickiness_always_shows_all_four_prices():
     assert user_stats.unpriced(rows) == 1       # So the counts add up to every rating
 
 
-def test_hidden_gem_ignores_passes_and_famous_or_unproven_places():
-    rows = [rating(1, name="Gem", rating=4.7, rating_count=500),
-            rating(1, name="Famous", rating=4.9, rating_count=5000),
-            rating(1, name="Unproven", rating=5.0, rating_count=2),
-            rating(0, name="Passed", rating=4.9, rating_count=40)]
+def test_risk_taker_is_the_least_reviewed_place_they_said_try_to():
+    rows = [rating(1, name="Risk", rating=3.1, rating_count=12),
+            rating(1, name="Safer", rating=4.9, rating_count=500),
+            rating(1, name="Famous", rating_count=501),
+            rating(1, name="No count", rating_count=0),
+            rating(0, name="Passed", rating_count=2)]
 
-    assert user_stats.hidden_gem(rows)["name"] == "Gem"
-    assert user_stats.hidden_gem(rows[1:]) is None
+    assert user_stats.risk_taker(rows)["name"] == "Risk"
+    assert user_stats.risk_taker(rows[1:])["name"] == "Safer"
+    assert user_stats.risk_taker(rows[2:]) is None
 
 
 def test_farthest_only_counts_places_they_said_try_to():

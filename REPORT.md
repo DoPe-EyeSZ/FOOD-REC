@@ -283,7 +283,7 @@ Each attack was tried on the old code first, then on the new code, using a tempo
 - **Too few ratings:** a percentage needs at least 4 ratings. Below that, the page leaves it out. The price chart is the exception: it shows a percentage for any price the user has seen, because the count is right beside it.
 - **Numbers that add up:** the price chart always lists all four prices, and says how many places had no price from Google.
 - **Try does not mean visited:** the page only says what the user said Try to.
-- **A limit checked against real data:** a hidden gem first needed 200 reviews or fewer, which matched none of the 209 highly rated places the main test user said Try to. Raising it to 500 gave 5 matches.
+- **A limit checked against real data:** a hidden gem first needed 200 reviews or fewer, which matched none of the 209 highly rated places the main test user said Try to. Raising it to 500 gave 5 matches. The fact is now "Risk taker", the least reviewed place the user said Try to at any rating, and it keeps the 500 limit.
 - **Easy to test:** the math is in `app/user_stats.py`, which uses no database, so its tests run almost instantly.
 
 ## In my own words (2026-12-28)
@@ -360,7 +360,7 @@ Updated at the end of every phase. An entry is **Ready** only when the work is f
 - Closed a flaw that let any user alter shared restaurant data, added CSRF protection and server-side validation, and removed all 10 known vulnerabilities in the listed dependencies.
 
 **Automated testing**
-- Built a CI pipeline with GitHub Actions and PostgreSQL that runs 80 tests in about a minute and blocks merging when any fail, covering API failures, security, transactions and model training.
+- Built a CI pipeline with GitHub Actions and PostgreSQL that runs 81 tests in about a minute and blocks merging when any fail, covering API failures, security, transactions and model training.
 
 **Mobile layout (Phase 3)**
 - Made all nine main pages fit phone screens and added loading feedback that prevents duplicate paid API calls.
