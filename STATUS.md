@@ -18,9 +18,11 @@
 5. [ ] Ryan: check the live site on a phone after it deploys
 
 **Then finish [Phase 5](#phase-5-wrap-up-jan-3)**
-6. [ ] Ryan: practice `INTERVIEW.md` with Claude, one question at a time. Say "quiz me on INTERVIEW.md"
-7. [ ] Ryan: pick the strongest resume bullets
-8. [ ] Ryan: add the live link to LinkedIn
+6. [ ] Ryan: pick the strongest resume bullets
+7. [ ] Ryan: add the live link to LinkedIn
+8. [ ] Claude: make sure `INTERVIEW.md` is up to date (last updated 2026-12-30)
+
+**Later, when an interview is scheduled:** practice `INTERVIEW.md`. Say "quiz me on INTERVIEW.md"
 
 **To run the app:** `python run.py`, then open <http://localhost:5000>
 **To run the tests:** `python -m pytest -v` (PostgreSQL must be running; Windows starts it automatically)
@@ -46,7 +48,7 @@
 ## Priorities
 
 1. Get the front end changes onto the live site
-2. Wrap up: interview practice, resume bullets and the live link on LinkedIn
+2. Wrap up: resume bullets, then the live link on LinkedIn, then a last check of `INTERVIEW.md`
 
 **If time runs short:** cut visual polish, Docker and the database backup.
 
@@ -163,11 +165,11 @@ Finished on `front-end-tweaks`, not merged into `dev` yet.
 ## Phase 5: Wrap-up (Jan 3)
 
 - [x] Put the live link in the README
-- [ ] Ryan: put the live link on LinkedIn
 - [x] Update the README, ARCHITECTURE and REPORT to match what was built
 - [x] Collect the problems and interesting decisions from every phase into `INTERVIEW.md`. Git ignores it, so it is only on Ryan's PC
-- [ ] Ryan: practice the answers
-- [ ] Pick the strongest resume bullets and practice explaining them
+- [ ] Ryan: pick the strongest resume bullets
+- [ ] Ryan: put the live link on LinkedIn
+- [ ] Make sure `INTERVIEW.md` is up to date. Practicing it waits until an interview is scheduled
 - [ ] Optional: back up the database with `pg_dump` and test restoring it (see [Decisions](#decisions))
 
 ---
@@ -210,7 +212,8 @@ Finished on `front-end-tweaks`, not merged into `dev` yet.
 
 ## Backlog
 
-- [ ] More statistics: behavior over time, new vs. familiar cuisines, and a food personality with a radar chart
+- [ ] Decide whether to add a chart of how a user's preferences change over time. Every rating already has a saved date, so the data should be there
+- [ ] More statistics: new vs. familiar cuisines, and a food personality with a radar chart
 - [ ] Save the model's predictions, so the statistics page can show how often it guessed right
 - [ ] Let users edit their preferences later
 - [ ] Decide whether to keep `render.yaml`. The live service was set up by hand, so it does not read the file
