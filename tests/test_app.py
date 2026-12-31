@@ -9,7 +9,6 @@ from api import api_function
 from data import data_functions, user_data
 from ML import ml_model
 from app import create_app, limiter
-from app.routes.submission import taste_facts
 
 
 def count(db, table):
@@ -277,14 +276,16 @@ def test_model_takes_over_after_20_ratings(user, db):
 
         summary = rate_all_suggestions(user)
         assert summary.status_code == 200
-        assert "% chance" not in summary.text       # No prediction without a model
+        assert "chance you'd say Try" not in summary.text       # No prediction without a model
         assert count(db, "user_interactions") == ratings_so_far
 
     user.get("/user_submission")
     assert count(db, "user_models") == 1
 
     search(user)
-    assert "% chance" in rate_all_suggestions(user).text
+    summary = rate_all_suggestions(user).text
+    assert "chance you'd say Try" in summary
+    assert "You said Try" in summary and "You said Pass" in summary
 
 
 def test_training_and_suggestions_both_use_the_form(user, db, monkeypatch):
@@ -413,13 +414,17 @@ def test_statistics_page_works_when_every_answer_is_pass(user, db):
     assert "Keep rating" in page.text       # Only 2 ratings, so no acceptance rate yet
 
 
-def test_taste_facts_skip_passes_and_missing_details():
-    # dine-in, takeout, vegetarian, price, cuisine, rating, reviews, open, drive time, answer
-    rows = [(1, 1, 0, 4, "thai_restaurant", 4.0, 10, 1, 600, 1),
-            (1, 1, 0, 0, "restaurant", 0, 0, 0, 1200, 1),
-            (1, 1, 0, 1, "sushi_restaurant", 5.0, 10, 1, 6000, 0)]
+def test_statistics_page_shows_the_chart_and_fun_facts(user, db):
+    add_ratings(db, [1, 1, 1, 0])       # 10 minutes away, 4.5 stars, 100 reviews
 
-    assert taste_facts(rows) == {"try_rate": 67, "cuisine": "Thai", "price": "$", "drive": 15, "rating": 4.0}
+    page = user.get("/statistics").text
+
+    assert "<strong>Old Place</strong> has ★ 4.5 but only 100 reviews" in page
+    assert "<strong>10 min</strong> for Old Place" in page
+    assert "You Pass on <strong>25%</strong>" in page
+    assert "(4 seen)" in page
+    assert "Signup choices" not in page       # Only Thai was seen, so there is nothing to compare
+    assert "Vegetarian options" not in page     # This user did not ask for them
 
 
 def test_each_address_stays_with_its_own_restaurant(user, google):

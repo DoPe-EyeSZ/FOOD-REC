@@ -41,6 +41,27 @@ def join_interaction_restaurant(connection, user_id):
     return data
 
 
+#Every rating a user made, oldest first, for the statistics page. Separate from
+#join_interaction_restaurant because the model depends on that one's columns
+def fetch_rating_history(connection, user_id):
+    query = '''
+        SELECT r.name, r.cuisine, r.price_level, r.vegan_option,
+        i.rating, i.rating_count, i.drive_time, i.accepted
+        FROM restaurants r
+        JOIN user_interactions i
+        ON r.place_id = i.place_id
+        WHERE i.user_id = %s
+        ORDER BY i.id
+    '''
+    keys = ["name", "cuisine", "price_level", "vegan", "rating", "rating_count", "drive_time", "accepted"]
+
+    cursor = connection.cursor()
+    cursor.execute(query, (user_id,))
+    data = [dict(zip(keys, row)) for row in cursor.fetchall()]
+    cursor.close()
+    return data
+
+
 def join_recent_restaurants(connection, user_id, count):
     query = '''
         SELECT r.name, r.dine_in, r.take_out, r.vegan_option, r.price_level, r.cuisine,

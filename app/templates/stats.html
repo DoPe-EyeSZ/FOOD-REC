@@ -8,21 +8,21 @@ Your Stats
 <div class="stats-container">
     <h1 class="stats-title">Your Statistics</h1>
 
-    {% if not frontend_data["all_interaction_len"] %}
+    {% if not stats["restaurants"] %}
     <div class="stats-empty">
         <h2>No data yet</h2>
         <p>Rate a few restaurants and your statistics will show up here.</p>
         <a href="{{ url_for('submission.user_submission') }}" class="btn-back">Find restaurants</a>
     </div>
     {% else %}
-    {% set taste = frontend_data["taste"] %}
+    {% set taste = stats["taste"] %}
     <div class="stats-overview">
         <div class="stats-box">
-            <div class="stats-box-value">{{ frontend_data["all_interaction_len"] }}</div>
+            <div class="stats-box-value">{{ stats["restaurants"] }}</div>
             <div class="stats-box-label">Restaurants Reviewed</div>
         </div>
         <div class="stats-box">
-            <div class="stats-box-value">{{ frontend_data["all_cuisine_len"] }}</div>
+            <div class="stats-box-value">{{ stats["cuisines"] }}</div>
             <div class="stats-box-label">Different Cuisines</div>
         </div>
         <div class="stats-box">
@@ -42,36 +42,108 @@ Your Stats
         </ul>
     </div>
 
-    {# Both lists show up to 5, so the two cards stay the same height #}
     <div class="stats-row">
         <div class="stats-section">
-            <h2 class="stats-section-title">Most Frequently Seen</h2>
-            <p class="stats-note">The cuisines we've shown you most</p>
-            <div class="stats-list">
-                {% for name, times in frontend_data["highest_appearance"] %}
-                <div class="stats-item">
-                    <span class="stats-label">{{ "Unspecified Restaurants" if name == "Restaurant" else name }}</span>
-                    <span class="stats-value">{{ times }} {{ "time" if times == 1 else "times" }}</span>
+            <h2 class="stats-section-title">Your Cuisines</h2>
+            <div class="chart-buttons">
+                <button type="button" class="chart-button" data-chart="seen" aria-pressed="true">Most seen</button>
+                <button type="button" class="chart-button" data-chart="tried" aria-pressed="false">Most tried</button>
+                <button type="button" class="chart-button" data-chart="rate" aria-pressed="false">Try rate</button>
+            </div>
+
+            {% for view, bars in stats["charts"].items() %}
+            <div class="bars" id="chart-{{ view }}" {% if view != "seen" %}hidden{% endif %}>
+                {% for name, number, width in bars %}
+                <div class="bar-row">
+                    <span class="bar-label">{{ name }}</span>
+                    <span class="bar-track"><span class="bar-fill" style="width: {{ width }}%"></span></span>
+                    <span class="bar-value">{{ number }}{% if view == "rate" %}%{% endif %}</span>
                 </div>
+                {% else %}
+                <p class="stats-waiting">{% if view == "rate" %}Keep rating. A cuisine shows up here once you've seen it 4 times.{% else %}Nothing here yet. Keep rating!{% endif %}</p>
                 {% endfor %}
             </div>
+            {% endfor %}
         </div>
 
         <div class="stats-section">
-            <h2 class="stats-section-title">Your Acceptance Rate</h2>
-            <p class="stats-note">How often you say Try, for cuisines seen more than 3 times</p>
-            <div class="stats-list">
-                {% for name, percent in frontend_data["highest_acceptance"] %}
-                <div class="stats-item">
-                    <span class="stats-label">{{ "Unspecified Restaurants" if name == "Restaurant" else name }}</span>
-                    <span class="stats-value">{{ percent }}%</span>
+            <h2 class="stats-section-title">Pickiness by Price</h2>
+            <p class="stats-note">How often you say Try at each price</p>
+            <div class="bars">
+                {% for price in stats["prices"] %}
+                <div class="bar-row">
+                    <span class="bar-label">{{ price["label"] }} <small>({{ price["seen"] }} seen)</small></span>
+                    <span class="bar-track"><span class="bar-fill" style="width: {{ price["try_rate"] or 0 }}%"></span></span>
+                    <span class="bar-value">{% if price["try_rate"] is none %}–{% else %}{{ price["try_rate"] }}%{% endif %}</span>
                 </div>
                 {% else %}
-                <p class="stats-waiting">Nothing here yet. Keep rating, and your favorites will show up.</p>
+                <p class="stats-waiting">Google hasn't given us prices for the places you've rated.</p>
                 {% endfor %}
             </div>
         </div>
     </div>
+
+    {# Each fact is left out until there are enough ratings for it #}
+    {% if stats["gem"] or stats["farthest"] or stats["said"] or stats["first"] or stats["critic"] is not none or stats["vegetarian"] is not none %}
+    <div class="stats-section stats-fun">
+        <h2 class="stats-section-title">Fun Facts</h2>
+        <div class="fun-facts">
+            {% if stats["gem"] %}
+            <div class="fun-fact">
+                <h3>Hidden gem</h3>
+                <p><strong>{{ stats["gem"]["name"] }}</strong> has ★ {{ stats["gem"]["rating"] }} but only {{ stats["gem"]["rating_count"] }} reviews. You said Try.</p>
+            </div>
+            {% endif %}
+            {% if stats["farthest"] %}
+            <div class="fun-fact">
+                <h3>Farthest you'd go</h3>
+                <p><strong>{{ stats["farthest"]["minutes"] }} min</strong> for {{ stats["farthest"]["name"] }}.</p>
+            </div>
+            {% endif %}
+            {% if stats["said"] %}
+            <div class="fun-fact">
+                <h3>Signup choices vs. real answers</h3>
+                {% if stats["said"]["surprise"] %}
+                <p>You didn't choose <strong>{{ stats["said"]["surprise"]["cuisine"] }}</strong> when you signed up, but you say Try to it <strong>{{ stats["said"]["surprise"]["rate"] }}%</strong> of the time. For the cuisines you did choose, it's {{ stats["said"]["picked"] }}%.</p>
+                {% else %}
+                <p>You say Try to <strong>{{ stats["said"]["picked"] }}%</strong> of places with a cuisine you chose when you signed up, and <strong>{{ stats["said"]["other"] }}%</strong> of places with any other cuisine.</p>
+                {% endif %}
+            </div>
+            {% endif %}
+            {% if stats["first"] %}
+            <div class="fun-fact">
+                <h3>First impressions</h3>
+                <p>You said Try to <strong>{{ stats["first"]["tried"] }} of {{ stats["first"]["cuisines"] }}</strong> cuisines the first time you saw them.</p>
+            </div>
+            {% endif %}
+            {% if stats["critic"] is not none %}
+            <div class="fun-fact">
+                <h3>{% if stats["critic"] >= 50 %}Tough critic{% else %}With the crowd{% endif %}</h3>
+                <p>You Pass on <strong>{{ stats["critic"] }}%</strong> of places rated 4.5 or higher.</p>
+            </div>
+            {% endif %}
+            {% if stats["vegetarian"] is not none %}
+            <div class="fun-fact">
+                <h3>Vegetarian options</h3>
+                <p>Google lists them for <strong>{{ stats["vegetarian"] }}%</strong> of the places you've seen.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <script>
+    // Shows one view of the cuisine chart and hides the other two
+    const chartButtons = document.querySelectorAll('.chart-button');
+
+    chartButtons.forEach((clicked) => clicked.addEventListener('click', () => {
+        chartButtons.forEach((button) => {
+            const selected = button === clicked;
+            button.setAttribute('aria-pressed', selected);
+            document.getElementById('chart-' + button.dataset.chart).hidden = !selected;
+        });
+    }));
+    </script>
     {% endif %}
 </div>
 {% endblock %}
