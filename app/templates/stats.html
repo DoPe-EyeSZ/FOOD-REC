@@ -68,7 +68,7 @@ Your Stats
 
         <div class="stats-section">
             <h2 class="stats-section-title">Pickiness by Price</h2>
-            <p class="stats-note">How often you say Try at each price</p>
+            <p class="stats-note">How often you said Try at each price</p>
             <div class="bars">
                 {% for price in stats["prices"] %}
                 <div class="bar-row">
@@ -76,22 +76,23 @@ Your Stats
                     <span class="bar-track"><span class="bar-fill" style="width: {{ price["try_rate"] or 0 }}%"></span></span>
                     <span class="bar-value">{% if price["try_rate"] is none %}–{% else %}{{ price["try_rate"] }}%{% endif %}</span>
                 </div>
-                {% else %}
-                <p class="stats-waiting">We don't have prices for the places you've rated yet.</p>
                 {% endfor %}
             </div>
+            {% if stats["unpriced"] %}
+            <p class="stats-note">{{ stats["unpriced"] }} place{{ "" if stats["unpriced"] == 1 else "s" }} had no price listed.</p>
+            {% endif %}
         </div>
     </div>
 
     {# Each fact is left out until there are enough ratings for it #}
-    {% if stats["gem"] or stats["farthest"] or stats["said"] or stats["first"] or stats["critic"] is not none or stats["vegetarian"] is not none %}
+    {% if stats["risk"] or stats["farthest"] or stats["streak"] or stats["big_name"] or stats["first"] is not none or stats["critic"] is not none or stats["vegetarian"] is not none %}
     <div class="stats-section stats-fun">
         <h2 class="stats-section-title">Fun Facts</h2>
         <div class="fun-facts">
-            {% if stats["gem"] %}
+            {% if stats["risk"] %}
             <div class="fun-fact">
-                <h3>Hidden gem</h3>
-                <p><strong>{{ stats["gem"]["name"] }}</strong> has ★ {{ stats["gem"]["rating"] }} but only {{ stats["gem"]["rating_count"] }} reviews. You said Try.</p>
+                <h3>Risk taker</h3>
+                <p>You said Try to <strong>{{ stats["risk"]["name"] }}</strong>, which only has <strong>{{ stats["risk"]["rating_count"] }} review{{ "" if stats["risk"]["rating_count"] == 1 else "s" }}</strong>.</p>
             </div>
             {% endif %}
             {% if stats["farthest"] %}
@@ -100,26 +101,28 @@ Your Stats
                 <p><strong>{{ stats["farthest"]["minutes"] }} min</strong> for {{ stats["farthest"]["name"] }}.</p>
             </div>
             {% endif %}
-            {% if stats["said"] %}
+            {% if stats["big_name"] %}
             <div class="fun-fact">
-                <h3>Signup choices vs. real answers</h3>
-                {% if stats["said"]["surprise"] %}
-                <p>You didn't choose <strong>{{ stats["said"]["surprise"]["cuisine"] }}</strong> when you signed up, but you say Try to it <strong>{{ stats["said"]["surprise"]["rate"] }}%</strong> of the time. For the cuisines you did choose, it's {{ stats["said"]["picked"] }}%.</p>
-                {% else %}
-                <p>You say Try to <strong>{{ stats["said"]["picked"] }}%</strong> of places with a cuisine you chose when you signed up, and <strong>{{ stats["said"]["other"] }}%</strong> of places with any other cuisine.</p>
-                {% endif %}
+                <h3>Big name</h3>
+                <p>The most reviewed place you said Try to is <strong>{{ stats["big_name"]["name"] }}</strong>, with {{ "{:,}".format(stats["big_name"]["rating_count"]) }} review{{ "" if stats["big_name"]["rating_count"] == 1 else "s" }}.</p>
             </div>
             {% endif %}
-            {% if stats["first"] %}
+            {% if stats["streak"] %}
+            <div class="fun-fact">
+                <h3>On a roll</h3>
+                <p>Your longest streak is <strong>{{ stats["streak"] }}</strong> Trys in a row.</p>
+            </div>
+            {% endif %}
+            {% if stats["first"] is not none %}
             <div class="fun-fact">
                 <h3>First impressions</h3>
-                <p>You said Try to <strong>{{ stats["first"]["tried"] }} of {{ stats["first"]["cuisines"] }}</strong> cuisines the first time you saw them.</p>
+                <p>You said Try to <strong>{{ stats["first"] }}%</strong> of cuisines the first time you saw them.</p>
             </div>
             {% endif %}
             {% if stats["critic"] is not none %}
             <div class="fun-fact">
-                <h3>{% if stats["critic"] >= 50 %}Tough critic{% else %}With the crowd{% endif %}</h3>
-                <p>You Pass on <strong>{{ stats["critic"] }}%</strong> of places rated 4.5 or higher.</p>
+                <h3>{% if stats["critic"] <= 50 %}Tough critic{% else %}With the crowd{% endif %}</h3>
+                <p>You said Try to <strong>{{ stats["critic"] }}%</strong> of places rated 4.5 or higher.</p>
             </div>
             {% endif %}
             {% if stats["vegetarian"] is not none %}
