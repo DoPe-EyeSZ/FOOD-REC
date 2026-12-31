@@ -240,6 +240,8 @@ Each attack was tried on the old code first, then on the new code, using a tempo
 
 - **Limit of this choice:** more traffic would need more workers, and then the counts should move to shared storage such as Redis. Restarting the app also resets the counts.
 
+- **Why 4 threads:** a sensible starting number, not a measured best. Only 1 and 4 were compared. More threads would use more database connections and memory on a small free server.
+
 ### 3. Health check
 
 - **What:** Render opens `/healthz` every few seconds to see that the app is running. It restarts the app after a minute of failures.
@@ -251,6 +253,12 @@ Each attack was tried on the old code first, then on the new code, using a tempo
 - **Symptom:** the login page and health check worked, but signup returned 500.
 - **Likely cause:** the Render service was left over from the old version, so its `DATABASE_URL` probably still pointed to the old database. The error log was not checked.
 - **Fix:** pointed it at Neon, and signup worked.
+
+### 5. Moving to the Dishcovery link (2026-12-31)
+
+- **Problem:** the link still had the old project name, and renaming a Render service does not change its link.
+- **Fix:** a new Render service with the same code and settings. The old one is suspended.
+- **Why no data was lost:** accounts, ratings and models are stored in Neon. Both services used the same `DATABASE_URL`.
 
 ### Likely interview questions
 
@@ -300,6 +308,9 @@ My understanding of the main fixes, from explaining them back. Reread this first
 - **Why the health check skips the database (2026-12-30):** Render checks it constantly, so it would keep Neon running and use up the free hours. The app could then be unusable until the next month.
 - **How the login limit finds the visitor (2026-12-30):** the app counts tries per IP address and blocks that address when it goes over. With 1 trusted proxy it only looked at the rightmost address. It should start from the right and go 2 more to the left.
 - **How the summary shows an address that is not in the database (2026-12-29):** it is in the session cookie with the rest of the suggestions. The browser sends the cookie back with every request.
+
+- **Workers and the login limit (2026-12-31):** each worker has its own memory, so each one counts to 10 separately. 4 workers allow 40 tries. 1 worker with 4 threads shares one count, so it allows 10.
+- **Why `cuisine_stats` cannot show history (2026-12-31):** it has no timestamps, only totals.
 
 ### The data leak, step by step
 

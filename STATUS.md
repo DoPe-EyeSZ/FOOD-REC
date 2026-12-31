@@ -4,23 +4,23 @@
 
 **Goal:** a reliable, live project where Ryan can justify every decision in an interview.
 **Live site:** <https://dishcovery-7cky.onrender.com>
-**Next:** check the new live site on a phone, then the rest of Phase 5.
+**Next:** check the live site on a phone, then the resume and LinkedIn.
 
 ## Pick up here
 
-**Where things are (2026-12-31):** the site is live for $0 a month, about two days early. Signup, search and rating work on a phone, and all 81 tests pass. The front end changes are live, and the site has a new Dishcovery link. The old Render service is suspended. Phase 4 is finished except Docker, which is optional.
+**Where things are (2026-12-31):** the project is nearly finished. The site is live at its new Dishcovery link for $0 a month, and all 81 tests pass. The new statistics wording and fun facts are in `dev`, on their way to `master`.
 
-**Front end (merged into `master`)**
-1. [x] Claude: look through every page on desktop and phone sizes, and suggest changes
-2. [x] Ryan: pick the changes, the name (Dishcovery) and the colors
-3. [x] Make the changes. See [what changed](#front-end-changes-dec-30)
-4. [x] Ryan: merge into `dev`, then `master`, and move the site to a new Render service for the Dishcovery link
-5. [ ] Ryan: check the new link on a phone, including a search and a rating
+**Must do**
+1. [ ] Ryan: merge `dev` into `master`, which puts the statistics changes on the live site
+2. [ ] Ryan: check the live site on a phone: search, rate one place, and open the statistics page
+3. [ ] Ryan: update the resume with Claude on the web, using `REPORT.md` and `README.md`
+4. [ ] Ryan: add the live link to LinkedIn
+5. [x] Claude: update `INTERVIEW.md` and the other docs (2026-12-31)
 
-**Then finish [Phase 5](#phase-5-wrap-up-jan-3)**
-6. [ ] Ryan: pick the strongest resume bullets
-7. [ ] Ryan: add the live link to LinkedIn
-8. [ ] Claude: make sure `INTERVIEW.md` is up to date (last updated 2026-12-30)
+**Optional, in this order**
+1. [ ] History charts on the statistics page, starting with Try rate by month. See the [plan](#decisions)
+2. [ ] Back up the database with `pg_dump` and test restoring it
+3. [ ] Docker: Ryan writes a `Dockerfile` and `docker-compose.yml`
 
 **Later, when an interview is scheduled:** practice `INTERVIEW.md`. Say "quiz me on INTERVIEW.md"
 
@@ -47,10 +47,10 @@
 
 ## Priorities
 
-1. Check the new live site on a phone
-2. Wrap up: resume bullets, then the live link on LinkedIn, then a last check of `INTERVIEW.md`
+1. Get the last changes live and check them on a phone
+2. Update the resume, then put the live link on LinkedIn
 
-**If time runs short:** cut visual polish, Docker and the database backup.
+**If time runs short:** skip everything optional.
 
 **Out of scope:** a big rewrite or a full frontend redesign.
 
@@ -158,7 +158,7 @@ Merged into `master` on 2026-12-30, and live at the new link since 2026-12-31.
 - [x] **Rating card:** progress, open or closed at the top, and separate boxes for rating, price and drive time
 - [x] **Unknown hours:** the pages say "Hours unknown" instead of "Closed". The model's input did not change
 - [x] **Summary page:** the predicted chance of a Try and the user's answer are at the top of each card
-- [ ] **Statistics page wording and fun facts** (on the `fun-facts` branch, not merged yet): clearer wording, all four prices always shown, longest streak and most reviewed place instead of signup choices, and Risk taker (the least reviewed Try) instead of Hidden gem
+- [x] **Statistics page wording and fun facts** (merged into `dev` on 2026-12-31): clearer wording, all four prices always shown, longest streak and most reviewed place instead of signup choices, and Risk taker (the least reviewed Try) instead of Hidden gem
 - [x] **Statistics page:** a cuisine chart with three views, a price chart, and fun facts. The math is in `app/user_stats.py`
 
 **Done when:** the changes are on the live site and work on a phone.
@@ -168,9 +168,9 @@ Merged into `master` on 2026-12-30, and live at the new link since 2026-12-31.
 - [x] Put the live link in the README
 - [x] Update the README, ARCHITECTURE and REPORT to match what was built
 - [x] Collect the problems and interesting decisions from every phase into `INTERVIEW.md`. Git ignores it, so it is only on Ryan's PC
-- [ ] Ryan: pick the strongest resume bullets
+- [ ] Ryan: update the resume with Claude on the web
 - [ ] Ryan: put the live link on LinkedIn
-- [ ] Make sure `INTERVIEW.md` is up to date. Practicing it waits until an interview is scheduled
+- [x] Make sure `INTERVIEW.md` is up to date (2026-12-31). Practicing it waits until an interview is scheduled
 - [ ] Optional: back up the database with `pg_dump` and test restoring it (see [Decisions](#decisions))
 
 ---
@@ -184,6 +184,14 @@ Merged into `master` on 2026-12-30, and live at the new link since 2026-12-31.
 - The ratings behind the accuracy results are kept separately, in `instance/test_data_backup.db`.
 
 **Revisit if:** real people start using the site. Then schedule daily backups and test restoring them.
+
+**History charts wait until the must-do list is finished (2026-12-31).**
+
+- The x-axis is time. Ratings are grouped by month, or by week for newer users.
+- A group needs at least 4 ratings to show a percentage or an average.
+- No table changes are needed, because every rating has a timestamp. `cuisine_stats` cannot be used, because it only has totals.
+- First chart: Try rate. Then favorite cuisines, drive time or price, and new cuisines.
+- Not possible yet: how often the model was right, or how its accuracy changed. Neither is saved.
 
 **A new Render service for the Dishcovery link (2026-12-31).**
 
@@ -218,7 +226,6 @@ Merged into `master` on 2026-12-30, and live at the new link since 2026-12-31.
 
 ## Backlog
 
-- [ ] Decide whether to add a chart of how a user's preferences change over time. Every rating already has a saved date, so the data should be there
 - [ ] More statistics: new vs. familiar cuisines, and a food personality with a radar chart
 - [ ] Save the model's predictions, so the statistics page can show how often it guessed right
 - [ ] Let users edit their preferences later
