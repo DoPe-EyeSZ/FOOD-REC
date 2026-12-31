@@ -323,7 +323,7 @@ def test_google_failure_shows_a_helpful_page(user, google):
     response = search(user)
 
     assert response.status_code == 502
-    assert "get restaurants from Google right now" in response.text
+    assert "get restaurants right now" in response.text
 
 
 def test_area_with_no_restaurants_suggests_a_larger_distance(user, google):

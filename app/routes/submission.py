@@ -325,7 +325,7 @@ def user_submission():
         
 
     except PlacesAPIError:
-        return show_error("We couldn't get restaurants from Google right now. Please try again in a minute.", 502)
+        return show_error("We couldn't get restaurants right now. Please try again in a minute.", 502)
 
     except Exception:
         return show_error()

@@ -77,7 +77,7 @@ Your Stats
                     <span class="bar-value">{% if price["try_rate"] is none %}–{% else %}{{ price["try_rate"] }}%{% endif %}</span>
                 </div>
                 {% else %}
-                <p class="stats-waiting">Google hasn't given us prices for the places you've rated.</p>
+                <p class="stats-waiting">We don't have prices for the places you've rated yet.</p>
                 {% endfor %}
             </div>
         </div>
@@ -125,7 +125,7 @@ Your Stats
             {% if stats["vegetarian"] is not none %}
             <div class="fun-fact">
                 <h3>Vegetarian options</h3>
-                <p>Google lists them for <strong>{{ stats["vegetarian"] }}%</strong> of the places you've seen.</p>
+                <p><strong>{{ stats["vegetarian"] }}%</strong> of the places you've seen offer them.</p>
             </div>
             {% endif %}
         </div>
