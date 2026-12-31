@@ -49,6 +49,13 @@ Users who had a model before the form existed skip it, and their Try rates use r
 - **How:** `StandardScaler` + `LogisticRegression`. An 80/20 split and up to 5-fold cross-validation measure accuracy, then the saved model is trained on all ratings.
 - **Where it is kept:** pickled into PostgreSQL, so models survive restarts and the app needs no local disk.
 
+### Statistics
+
+1. `/statistics` loads the user's ratings, oldest first, along with their cuisine totals and setup form answers.
+2. `app/user_stats.py` turns them into the charts and fun facts. Nothing it calculates is saved.
+
+`user_interactions` keeps one dated row per rating. `cuisine_stats` only keeps running totals, so anything about change over time has to use `user_interactions`.
+
 ### Security
 
 - **Forms:** every form carries a CSRF token, checked by Flask-WTF.
