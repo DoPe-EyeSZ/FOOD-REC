@@ -4,17 +4,17 @@
 
 **Goal:** a reliable, live project where Ryan can justify every decision in an interview.
 **Live site:** <https://dishcovery-7cky.onrender.com>
-**Next:** check the live site on a phone, then the resume and LinkedIn.
+**Next:** nothing required. The project is finished, and what is left is optional.
 
 ## Pick up here
 
-**Where things are (2026-12-31):** the project is nearly finished. The site is live at its new Dishcovery link for $0 a month, and all 81 tests pass. The new statistics wording and fun facts are in `dev`, on their way to `master`.
+**Where things are (2026-12-31):** the project is finished, three days early. The site is live at its new Dishcovery link for $0 a month, and all 81 tests pass. The new statistics page is live and checked on a phone. The login limit was tested again on the new Render service.
 
-**Must do**
-1. [ ] Ryan: merge `dev` into `master`, which puts the statistics changes on the live site
-2. [ ] Ryan: check the live site on a phone: search, rate one place, and open the statistics page
-3. [ ] Ryan: update the resume with Claude on the web, using `REPORT.md` and `README.md`
-4. [ ] Ryan: add the live link to LinkedIn
+**Must do (all done)**
+1. [x] Ryan: merge `dev` into `master`, which puts the statistics changes on the live site
+2. [x] Ryan: check the live site on a phone: search, rate one place, and open the statistics page
+3. [x] Ryan: update the resume with Claude on the web, using `REPORT.md` and `README.md`
+4. [x] Ryan: add the live link to LinkedIn
 5. [x] Claude: update `INTERVIEW.md` and the other docs (2026-12-31)
 
 **Optional, in this order**
@@ -47,10 +47,7 @@
 
 ## Priorities
 
-1. Get the last changes live and check them on a phone
-2. Update the resume, then put the live link on LinkedIn
-
-**If time runs short:** skip everything optional.
+Nothing required is left. See the optional list [at the top](#pick-up-here).
 
 **Out of scope:** a big rewrite or a full frontend redesign.
 
@@ -168,8 +165,8 @@ Merged into `master` on 2026-12-30, and live at the new link since 2026-12-31.
 - [x] Put the live link in the README
 - [x] Update the README, ARCHITECTURE and REPORT to match what was built
 - [x] Collect the problems and interesting decisions from every phase into `INTERVIEW.md`. Git ignores it, so it is only on Ryan's PC
-- [ ] Ryan: update the resume with Claude on the web
-- [ ] Ryan: put the live link on LinkedIn
+- [x] Ryan: update the resume with Claude on the web
+- [x] Ryan: put the live link on LinkedIn
 - [x] Make sure `INTERVIEW.md` is up to date (2026-12-31). Practicing it waits until an interview is scheduled
 - [ ] Optional: back up the database with `pg_dump` and test restoring it (see [Decisions](#decisions))
 
