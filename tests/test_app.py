@@ -421,9 +421,11 @@ def test_statistics_page_shows_the_chart_and_fun_facts(user, db):
 
     assert "<strong>Old Place</strong> has ★ 4.5 but only 100 reviews" in page
     assert "<strong>10 min</strong> for Old Place" in page
-    assert "You Pass on <strong>25%</strong>" in page
+    assert "You said Try to <strong>75%</strong> of places rated 4.5" in page
+    assert "Your longest streak is <strong>3</strong>" in page
+    assert "<strong>Old Place</strong>, with 100 reviews" in page
     assert "(4 seen)" in page
-    assert "Signup choices" not in page       # Only Thai was seen, so there is nothing to compare
+    assert page.count("(0 seen)") == 3          # All four prices are always listed
     assert "Vegetarian options" not in page     # This user did not ask for them
 
 

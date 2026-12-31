@@ -158,6 +158,7 @@ Merged into `master` on 2026-12-30, and live at the new link since 2026-12-31.
 - [x] **Rating card:** progress, open or closed at the top, and separate boxes for rating, price and drive time
 - [x] **Unknown hours:** the pages say "Hours unknown" instead of "Closed". The model's input did not change
 - [x] **Summary page:** the predicted chance of a Try and the user's answer are at the top of each card
+- [ ] **Statistics page wording and fun facts** (on the `fun-facts` branch, not merged yet): clearer wording, all four prices always shown, and longest streak and most reviewed place instead of signup choices
 - [x] **Statistics page:** a cuisine chart with three views, a price chart, and fun facts such as a hidden gem. The math is in `app/user_stats.py`
 
 **Done when:** the changes are on the live site and work on a phone.

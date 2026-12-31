@@ -10,6 +10,7 @@ PRICE_LABELS = {5: "Free", 4: "$", 3: "$$", 2: "$$$", 1: "$$$$"}
 
 MIN_RATINGS = 4         # Fewer than this is too few for a percentage
 HIGH_RATING = 4.5
+MIN_STREAK = 3
 GEM_REVIEWS = (10, 500)     # Few enough to be little known (Google mostly returns places with thousands), but enough to trust
 
 
@@ -79,19 +80,26 @@ def cuisine_charts(cuisine_rows, limit=6):
 
 
 def price_pickiness(rows):
-    """For each price, cheapest first: how many places they saw, and how often they said Try."""
+    """For each price, cheapest first: how many places they saw, and how often they said Try.
+
+    Small counts still get a percentage here, because the page shows the count beside it.
+    """
     prices = []
     for level in (4, 3, 2, 1):
-        seen = [row for row in rows if min(row["price_level"], 4) == level]     # Count free (5) as $ (4)
-        if seen:
-            prices.append({"label": PRICE_LABELS[level], "seen": len(seen), "try_rate": try_percent(seen)})
+        seen = [row["accepted"] for row in rows if row["price_level"] and min(row["price_level"], 4) == level]     # Count free (5) as $ (4)
+        prices.append({"label": PRICE_LABELS[level], "seen": len(seen),
+                       "try_rate": percent(sum(seen), len(seen)) if seen else None})
     return prices
 
 
+def unpriced(rows):
+    """How many places Google sent no price for. They are not in the price chart."""
+    return sum(not row["price_level"] for row in rows)
+
+
 def crowd_or_critic(rows):
-    """How often they Pass on places that most people rate highly."""
-    try_rate = try_percent([row for row in rows if row["rating"] >= HIGH_RATING])
-    return None if try_rate is None else 100 - try_rate
+    """How often they said Try to places that most people rate highly."""
+    return try_percent([row for row in rows if row["rating"] >= HIGH_RATING])
 
 
 def hidden_gem(rows):
@@ -110,38 +118,29 @@ def farthest_try(rows):
     return {"name": place["name"], "minutes": minutes(place["drive_time"])}
 
 
-def said_vs_did(rows, liked):
-    """Compares the cuisines picked on the setup form with real answers.
+def longest_streak(rows):
+    """The most Trys in a row, or None if it is too short to mention."""
+    longest = current = 0
+    for row in rows:
+        current = current + 1 if row["accepted"] else 0
+        longest = max(longest, current)
+    return longest if longest >= MIN_STREAK else None
 
-    "surprise" is a cuisine they did not pick but say Try to more often than their picks.
-    """
-    if not liked:       # Users from before the setup form
-        return None
 
-    rows = known_cuisines(rows)
-    picked = try_percent([row for row in rows if row["cuisine"] in liked])
-    others = [row for row in rows if row["cuisine"] not in liked]
-    other = try_percent(others)
-    if picked is None or other is None:
-        return None
-
-    surprise = None
-    for cuisine in sorted({row["cuisine"] for row in others}):
-        rate = try_percent([row for row in others if row["cuisine"] == cuisine])
-        if rate is not None and rate > picked and (surprise is None or rate > surprise["rate"]):
-            surprise = {"cuisine": cuisine_name(cuisine), "rate": rate}
-
-    return {"picked": picked, "other": other, "surprise": surprise}
+def big_name(rows):
+    """The place with the most reviews that they said Try to."""
+    tried = [row for row in rows if row["accepted"] and row["rating_count"]]
+    return max(tried, key=lambda row: row["rating_count"]) if tried else None
 
 
 def first_impressions(rows):
-    """Of the cuisines they have seen, how many got a Try the very first time."""
+    """The percentage of cuisines that got a Try the very first time they saw one."""
     first = {}
     for row in known_cuisines(rows):
         first.setdefault(row["cuisine"], row["accepted"])       # Oldest first, so later rows change nothing
     if len(first) < MIN_RATINGS:
         return None
-    return {"tried": sum(first.values()), "cuisines": len(first)}
+    return percent(sum(first.values()), len(first))
 
 
 def vegetarian_share(rows, wants_vegetarian):
@@ -153,17 +152,19 @@ def vegetarian_share(rows, wants_vegetarian):
 
 def all_stats(rows, cuisine_rows, preferences):
     """Everything the page shows. "preferences" is None for users from before the setup form."""
-    preferences = preferences or {"liked": set(), "vegetarian": 0}
+    wants_vegetarian = preferences["vegetarian"] if preferences else 0
     return {
         "restaurants": len(rows),
         "cuisines": len(cuisine_rows),
         "taste": taste_facts(rows),
         "charts": cuisine_charts(cuisine_rows),
         "prices": price_pickiness(rows),
+        "unpriced": unpriced(rows),
         "critic": crowd_or_critic(rows),
         "gem": hidden_gem(rows),
         "farthest": farthest_try(rows),
-        "said": said_vs_did(rows, preferences["liked"]),
+        "streak": longest_streak(rows),
+        "big_name": big_name(rows),
         "first": first_impressions(rows),
-        "vegetarian": vegetarian_share(rows, preferences["vegetarian"]),
+        "vegetarian": vegetarian_share(rows, wants_vegetarian),
     }

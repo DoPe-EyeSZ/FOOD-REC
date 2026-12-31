@@ -23,11 +23,14 @@ def test_cuisine_charts_sort_each_view_by_its_own_number():
     assert charts["rate"] == [("Coffee Shop", 80, 80), ("Thai", 20, 20)]        # 3 ratings is too few
 
 
-def test_price_pickiness_needs_enough_ratings_for_a_percentage():
-    rows = [rating(1, price_level=4)] * 2 + [rating(0, price_level=5)] * 2 + [rating(1, price_level=2)] + [rating(1, price_level=0)]
+def test_price_pickiness_always_shows_all_four_prices():
+    rows = [rating(1, price_level=4)] * 2 + [rating(0, price_level=5)] + [rating(1, price_level=2)] + [rating(1, price_level=0)]
 
-    assert user_stats.price_pickiness(rows) == [{"label": "$", "seen": 4, "try_rate": 50},
-                                                {"label": "$$$", "seen": 1, "try_rate": None}]
+    assert user_stats.price_pickiness(rows) == [{"label": "$", "seen": 3, "try_rate": 67},
+                                                {"label": "$$", "seen": 0, "try_rate": None},
+                                                {"label": "$$$", "seen": 1, "try_rate": 100},
+                                                {"label": "$$$$", "seen": 0, "try_rate": None}]
+    assert user_stats.unpriced(rows) == 1       # So the counts add up to every rating
 
 
 def test_hidden_gem_ignores_passes_and_famous_or_unproven_places():
@@ -47,30 +50,33 @@ def test_farthest_only_counts_places_they_said_try_to():
     assert user_stats.farthest_try([rating(0)]) is None
 
 
-def test_said_vs_did_finds_a_cuisine_they_like_more_than_their_picks():
-    liked = {"italian_restaurant"}
-    picks = [rating(1, "italian_restaurant"), rating(0, "italian_restaurant")] * 2
-    korean = [rating(1, "korean_restaurant")] * 4
+def test_longest_streak_restarts_after_a_pass():
+    rows = [rating(1)] * 3 + [rating(0)] + [rating(1)] * 4 + [rating(0)] + [rating(1)]
 
-    assert user_stats.said_vs_did(picks + korean, liked) == {
-        "picked": 50, "other": 100, "surprise": {"cuisine": "Korean", "rate": 100}}
-    assert user_stats.said_vs_did(korean + picks, {"korean_restaurant"})["surprise"] is None
-    assert user_stats.said_vs_did(picks + korean[:3], liked) is None        # Too few to compare
-    assert user_stats.said_vs_did(picks + korean, set()) is None            # Never filled in the form
+    assert user_stats.longest_streak(rows) == 4
+    assert user_stats.longest_streak(rows[-3:]) is None     # Too short to mention
+
+
+def test_big_name_is_the_most_reviewed_place_they_said_try_to():
+    rows = [rating(1, name="Small", rating_count=40), rating(1, name="Big", rating_count=12000),
+            rating(0, name="Passed", rating_count=90000)]
+
+    assert user_stats.big_name(rows)["name"] == "Big"
+    assert user_stats.big_name(rows[2:]) is None
 
 
 def test_first_impressions_only_count_the_first_rating_of_each_cuisine():
     rows = [rating(1, "thai_restaurant"), rating(0, "thai_restaurant"), rating(0, "cafe"), rating(1, "cafe"),
             rating(1, "diner"), rating(0, "bar"), rating(1, "restaurant")]
 
-    assert user_stats.first_impressions(rows) == {"tried": 2, "cuisines": 4}
+    assert user_stats.first_impressions(rows) == 50
     assert user_stats.first_impressions(rows[:4]) is None
 
 
-def test_crowd_or_critic_counts_passes_on_highly_rated_places():
+def test_crowd_or_critic_counts_trys_at_highly_rated_places():
     rows = [rating(0, rating=4.6)] * 3 + [rating(1, rating=4.5)] + [rating(0, rating=3.0)] * 5
 
-    assert user_stats.crowd_or_critic(rows) == 75
+    assert user_stats.crowd_or_critic(rows) == 25
 
 
 def test_vegetarian_share_is_only_for_users_who_asked():

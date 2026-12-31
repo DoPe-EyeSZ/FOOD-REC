@@ -280,7 +280,8 @@ Each attack was tried on the old code first, then on the new code, using a tempo
 
 ### 2. Statistics that are fair
 
-- **Too few ratings:** a percentage needs at least 4 ratings. Below that, the page shows a dash or leaves the fact out.
+- **Too few ratings:** a percentage needs at least 4 ratings. Below that, the page leaves it out. The price chart is the exception: it shows a percentage for any price the user has seen, because the count is right beside it.
+- **Numbers that add up:** the price chart always lists all four prices, and says how many places had no price from Google.
 - **Try does not mean visited:** the page only says what the user said Try to.
 - **A limit checked against real data:** a hidden gem first needed 200 reviews or fewer, which matched none of the 209 highly rated places the main test user said Try to. Raising it to 500 gave 5 matches.
 - **Easy to test:** the math is in `app/user_stats.py`, which uses no database, so its tests run almost instantly.
