@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}{% endblock %}</title>
+    <title>{% block title %}{% endblock %} | Dishcovery</title>
 
     <link rel="stylesheet" href="{{ url_for('static', filename='base.css') }}">
 </head>
@@ -12,6 +12,7 @@
 <body>
 
     <nav class="navbar">
+        <a href="{{ url_for('submission.user_submission') }}" class="nav-brand">Dishcovery</a>
         <div class="nav-left">
             {# Hidden until the setup form is done #}
             {% if session.get("setup_done") %}

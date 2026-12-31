@@ -4,16 +4,25 @@
 
 **Goal:** a reliable, live project where Ryan can justify every decision in an interview.
 **Live site:** <https://food-reccomender.onrender.com>
-**Next:** small front end improvements, then the rest of Phase 5.
+**Next:** merge the front end changes and check the live site, then the rest of Phase 5.
 
 ## Pick up here
 
-**Where things are (2026-12-30):** the site is back online, for $0 a month, about two days early. All 62 tests pass.
+**Where things are (2026-12-30):** the site is live for $0 a month, about two days early. Signup, search and rating work on a phone, and all 80 tests pass. The front end changes are finished on `front-end-tweaks`, but they are not on the live site yet. Phase 4 is finished except Docker, which is optional.
 
-1. [ ] Ryan: merge `dev` into `master`
-2. [ ] Ryan and Claude: choose a few small front end changes, then make them one at a time
-3. [ ] Ryan: practice the answers in `INTERVIEW.md`, and pick the resume bullets ([Phase 5](#phase-5-wrap-up-jan-3))
-4. [ ] Ryan: add the live link to LinkedIn
+**Front end (on the `front-end-tweaks` branch)**
+1. [x] Claude: look through every page on desktop and phone sizes, and suggest changes
+2. [x] Ryan: pick the changes, the name (Dishcovery) and the colors
+3. [x] Make the changes. See [what changed](#front-end-changes-dec-30)
+4. [ ] Ryan: push, open a pull request into `dev`, then one from `dev` into `master`. Render should deploy it by itself
+5. [ ] Ryan: check the live site on a phone after it deploys
+
+**Then finish [Phase 5](#phase-5-wrap-up-jan-3)**
+6. [ ] Ryan: pick the strongest resume bullets
+7. [ ] Ryan: add the live link to LinkedIn
+8. [ ] Claude: make sure `INTERVIEW.md` is up to date (last updated 2026-12-30)
+
+**Later, when an interview is scheduled:** practice `INTERVIEW.md`. Say "quiz me on INTERVIEW.md"
 
 **To run the app:** `python run.py`, then open <http://localhost:5000>
 **To run the tests:** `python -m pytest -v` (PostgreSQL must be running; Windows starts it automatically)
@@ -34,10 +43,12 @@
 - [x] Deleted the merged branches
 - [x] Put the site back online with Render and Neon (Phase 4)
 - [x] Fixed the login limit on the live site, which counted proxies instead of visitors
+- [x] Redesigned the front end and expanded the statistics page (not live yet)
 
 ## Priorities
 
-1. Wrap up: interview topics, resume bullets and the live link on LinkedIn
+1. Get the front end changes onto the live site
+2. Wrap up: resume bullets, then the live link on LinkedIn, then a last check of `INTERVIEW.md`
 
 **If time runs short:** cut visual polish, Docker and the database backup.
 
@@ -137,14 +148,28 @@ The site went live on 2026-12-30. What changed and why is in the [report](REPORT
 
 **Done when:** signup and a search work on a phone using the public link.
 
+## Front end changes (Dec 30)
+
+Finished on `front-end-tweaks`, not merged into `dev` yet.
+
+- [x] **Look:** the name Dishcovery, a clean font, and forest green, sage, cream and terracotta colors
+- [x] **Login page:** says what the app does, with a clear button to create an account
+- [x] **Search page:** two columns on desktop, with the form first on phones
+- [x] **Rating card:** progress, open or closed at the top, and separate boxes for rating, price and drive time
+- [x] **Unknown hours:** the pages say "Hours unknown" instead of "Closed". The model's input did not change
+- [x] **Summary page:** the predicted chance of a Try and the user's answer are at the top of each card
+- [x] **Statistics page:** a cuisine chart with three views, a price chart, and fun facts such as a hidden gem. The math is in `app/user_stats.py`
+
+**Done when:** the changes are on the live site and work on a phone.
+
 ## Phase 5: Wrap-up (Jan 3)
 
 - [x] Put the live link in the README
-- [ ] Ryan: put the live link on LinkedIn
 - [x] Update the README, ARCHITECTURE and REPORT to match what was built
 - [x] Collect the problems and interesting decisions from every phase into `INTERVIEW.md`. Git ignores it, so it is only on Ryan's PC
-- [ ] Ryan: practice the answers
-- [ ] Pick the strongest resume bullets and practice explaining them
+- [ ] Ryan: pick the strongest resume bullets
+- [ ] Ryan: put the live link on LinkedIn
+- [ ] Make sure `INTERVIEW.md` is up to date. Practicing it waits until an interview is scheduled
 - [ ] Optional: back up the database with `pg_dump` and test restoring it (see [Decisions](#decisions))
 
 ---
@@ -187,7 +212,9 @@ The site went live on 2026-12-30. What changed and why is in the [report](REPORT
 
 ## Backlog
 
-- [ ] Full UI makeover. Small front end changes come first
+- [ ] Decide whether to add a chart of how a user's preferences change over time. Every rating already has a saved date, so the data should be there
+- [ ] More statistics: new vs. familiar cuisines, and a food personality with a radar chart
+- [ ] Save the model's predictions, so the statistics page can show how often it guessed right
 - [ ] Let users edit their preferences later
 - [ ] Decide whether to keep `render.yaml`. The live service was set up by hand, so it does not read the file
 - [ ] Plan a scikit-learn upgrade, since saved models depend on its version

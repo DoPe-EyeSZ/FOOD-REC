@@ -8,11 +8,26 @@ Summary
 <div class="summary-container">
     <h1 class="summary-title">Decision Summary</h1>
     
-    <p class="summary-note">This summary shows your decisions from a completed suggestion cycle. It will only appear after you've gone through all available restaurant options.</p>
+    {% if displayed_restaurants[0]["accept_prob"] is not none %}
+    <p class="summary-note">The percentage on each card is our guess, made before you answered, of how likely you were to say Try.</p>
+    {% else %}
+    <p class="summary-note">Once you've rated enough places for us to learn your taste, each card will also show how likely we thought you were to say Try.</p>
+    {% endif %}
 
     <div class="summary-grid">
         {% for restaurant in displayed_restaurants %}
             <div class="summary-card">
+                <div class="summary-result">
+                    {% if restaurant["accept_prob"] is not none %}
+                    <p class="summary-chance"><strong>{{ restaurant["accept_prob"] | round | int }}%</strong> chance you'd say Try</p>
+                    {% endif %}
+                    {% if restaurant["accept"] == 1 %}
+                    <span class="status-badge status-badge-open">You said Try</span>
+                    {% else %}
+                    <span class="status-badge status-badge-closed">You said Pass</span>
+                    {% endif %}
+                </div>
+
                 <h2 class="summary-card-title">{{ restaurant["name"] }}</h2>
                 {% if restaurant["address"] %}<p class="restaurant-address">{{ restaurant["address"] }}</p>{% endif %}
                 
@@ -29,23 +44,15 @@ Summary
                 </ul>
                 
                 <p><strong>Status:</strong> 
-                    {% if restaurant["open"] == 1 %}
+                    {% if not restaurant["hours_known"] %}
+                        <span class="status-unknown">Hours unknown</span>
+                    {% elif restaurant["open"] == 1 %}
                         <span class="status-open">Currently open</span>
                     {% else %}
                         <span class="status-closed">Currently closed</span>
                     {% endif %}
                 </p>
                 
-                <p><strong>Your Decision:</strong> 
-                    {% if restaurant["accept"] == 1 %}
-                        <span class="decision-accept">Accepted</span>
-                    {% else %}
-                        <span class="decision-reject">Rejected</span>
-                    {% endif %}
-                </p>
-                {% if restaurant["accept_prob"] is not none %}
-                    <p class="probability-text">You had a {{ restaurant["accept_prob"] }}% chance of accepting this restaurant</p>
-                {% endif %}
             </div>
         {% endfor %}
     </div>

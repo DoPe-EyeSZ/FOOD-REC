@@ -1,6 +1,6 @@
-# Personal Restaurant Recommender
+# Dishcovery
 
-A web app that learns what you like to eat. It finds nearby restaurants, ranks them by your preferences, then with a model trained only on your own Try/Pass choices, and keeps learning as you rate more.
+A restaurant recommender that learns what you like to eat. It finds nearby restaurants, ranks them by your preferences, then with a model trained only on your own Try/Pass choices, and keeps learning as you rate more.
 
 **Live demo:** <https://food-reccomender.onrender.com>
 
@@ -13,7 +13,7 @@ _It runs on free hosting that sleeps when idle, so the first page can take a min
 - **Suggestions near you:** each search shows your top 5 matches plus 5 random picks, so it keeps discovering new tastes.
 - **Keeps learning:** the model retrains after every 50 new ratings.
 - **Works on phones:** every page fits a small screen.
-- **Your stats:** see which cuisines you are shown and accept most.
+- **Your stats:** see your favorite cuisines, how picky you are at each price, and fun facts such as your best hidden gem.
 
 ## How it works
 
