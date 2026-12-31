@@ -15,64 +15,61 @@ Your Stats
         <a href="{{ url_for('submission.user_submission') }}" class="btn-back">Find restaurants</a>
     </div>
     {% else %}
-    <div class="stats-row">
-        <div class="stats-column">
-            {% if frontend_data["all_cuisine_len"] or frontend_data["all_interaction_len"] %}
-                <div class="stats-section">
-                    <h2 class="stats-section-title">Overall Activity</h2>
-                    <div class="stats-overview">
-                        <div class="stats-box">
-                            <div class="stats-box-value">{{frontend_data["all_cuisine_len"]}}</div>
-                            <div class="stats-box-label">Different Cuisines</div>
-                        </div>
-                        <div class="stats-box">
-                            <div class="stats-box-value">{{frontend_data["all_interaction_len"]}}</div>
-                            <div class="stats-box-label">Restaurants Reviewed</div>
-                        </div>
-                    </div>
-                </div>
-            {% endif %}
+    {% set taste = frontend_data["taste"] %}
+    <div class="stats-overview">
+        <div class="stats-box">
+            <div class="stats-box-value">{{ frontend_data["all_interaction_len"] }}</div>
+            <div class="stats-box-label">Restaurants Reviewed</div>
+        </div>
+        <div class="stats-box">
+            <div class="stats-box-value">{{ frontend_data["all_cuisine_len"] }}</div>
+            <div class="stats-box-label">Different Cuisines</div>
+        </div>
+        <div class="stats-box">
+            <div class="stats-box-value">{{ taste["try_rate"] }}%</div>
+            <div class="stats-box-label">Said Try</div>
+        </div>
+    </div>
 
-            {% if frontend_data["highest_appearance"] %}
-                <div class="stats-section">
-                    <h2 class="stats-section-title">Most Frequently Seen</h2>
-                    <div class="stats-list">
-                        {% for restaurant in frontend_data["highest_appearance"] %}
-                            <div class="stats-item">
-                                {% if restaurant[0] == "Restaurant" %}
-                                    <span class="stats-label">Unspecified Restaurants</span>
-                                    <span class="stats-value">{{restaurant[1]}} times</span>
-                                {% else %}
-                                    <span class="stats-label">{{restaurant[0]}}</span>
-                                    <span class="stats-value">{{restaurant[1]}} times</span>
-                                {% endif %}
-                            </div>
-                        {% endfor %}
-                    </div>
+    <div class="stats-section stats-taste">
+        <h2 class="stats-section-title">Your Taste</h2>
+        <p class="stats-note">Based on the places you said Try to</p>
+        <ul class="card-facts taste-facts">
+            <li><strong>{{ taste["cuisine"] or "–" }}</strong> Most tried cuisine</li>
+            <li><strong>{{ taste["price"] or "–" }}</strong> Usual price</li>
+            <li><strong>{% if taste["drive"] %}{{ taste["drive"] }} min{% else %}–{% endif %}</strong> Average drive</li>
+            <li><strong>{% if taste["rating"] %}★ {{ taste["rating"] }}{% else %}–{% endif %}</strong> Average rating</li>
+        </ul>
+    </div>
+
+    {# Both lists show up to 5, so the two cards stay the same height #}
+    <div class="stats-row">
+        <div class="stats-section">
+            <h2 class="stats-section-title">Most Frequently Seen</h2>
+            <p class="stats-note">The cuisines we've shown you most</p>
+            <div class="stats-list">
+                {% for name, times in frontend_data["highest_appearance"] %}
+                <div class="stats-item">
+                    <span class="stats-label">{{ "Unspecified Restaurants" if name == "Restaurant" else name }}</span>
+                    <span class="stats-value">{{ times }} {{ "time" if times == 1 else "times" }}</span>
                 </div>
-            {% endif %}
+                {% endfor %}
+            </div>
         </div>
 
-        <div class="stats-column">
-            {% if frontend_data["highest_acceptance"] %}
-                <div class="stats-section">
-                    <h2 class="stats-section-title">Your Acceptance Rate</h2>
-                    <p class="stats-note">Only cuisines that have appeared more than 3 times are shown</p>
-                    <div class="stats-list">
-                        {% for restaurant in frontend_data["highest_acceptance"] %}
-                            <div class="stats-item">
-                                {% if restaurant[0] == "Restaurant" %}
-                                    <span class="stats-label">Unspecified Restaurants</span>
-                                    <span class="stats-value stats-percentage">{{restaurant[1]}}%</span>
-                                {% else %}
-                                    <span class="stats-label">{{restaurant[0]}}</span>
-                                    <span class="stats-value stats-percentage">{{restaurant[1]}}%</span>
-                                {% endif %}
-                            </div>
-                        {% endfor %}
-                    </div>
+        <div class="stats-section">
+            <h2 class="stats-section-title">Your Acceptance Rate</h2>
+            <p class="stats-note">How often you say Try, for cuisines seen more than 3 times</p>
+            <div class="stats-list">
+                {% for name, percent in frontend_data["highest_acceptance"] %}
+                <div class="stats-item">
+                    <span class="stats-label">{{ "Unspecified Restaurants" if name == "Restaurant" else name }}</span>
+                    <span class="stats-value">{{ percent }}%</span>
                 </div>
-            {% endif %}
+                {% else %}
+                <p class="stats-waiting">Nothing here yet. Keep rating, and your favorites will show up.</p>
+                {% endfor %}
+            </div>
         </div>
     </div>
     {% endif %}

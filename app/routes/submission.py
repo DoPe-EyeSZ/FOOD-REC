@@ -1,3 +1,5 @@
+from collections import Counter
+
 #Flask tools
 from flask import Blueprint, current_app, redirect, url_for, render_template, request, session, flash, jsonify
 
@@ -79,6 +81,27 @@ def read_preferences_form(form):
         return None
 
     return sorted(set(cuisines)), int(price_level), 1 if form.get("vegetarian") == "1" else 0
+
+
+#Fun facts for the statistics page, using only the places a user said Try to.
+#Rows come from join_interaction_restaurant. A fact is None when there is nothing to base it on
+def taste_facts(rows):
+    tried = [row for row in rows if row[9] == 1]
+    cuisines = [row[4] for row in tried if row[4] != "restaurant"]      #Plain "restaurant" is not a cuisine
+    prices = [row[3] for row in tried if row[3]]        #0 means Google did not know the price
+    ratings = [row[5] for row in tried if row[5]]       #0 means no ratings yet
+
+    def most_common(values):
+        return Counter(values).most_common(1)[0][0] if values else None
+
+    cuisine = most_common(cuisines)
+    return {
+        "try_rate": round(100 * len(tried) / len(rows)) if rows else None,
+        "cuisine": cuisine.replace("_restaurant", "").replace("_", " ").title() if cuisine else None,
+        "price": PRICE_LABELS.get(most_common(prices)),
+        "drive": max(1, round(sum(row[8] for row in tried) / len(tried) / 60)) if tried else None,
+        "rating": round(sum(ratings) / len(ratings), 1) if ratings else None,
+    }
 
 
 def create_tables(connection):
@@ -355,7 +378,8 @@ def show_restaurant():
         restaurant_to_display["cuisine"] = restaurant_to_display["cuisine"].replace("_", " ").title()   #Add proper format
         restaurant_to_display["price_level"] = PRICE_LABELS.get(restaurant_to_display["price_level"], "N/A")    #Add $ signs
         
-        return render_template("display_restaurant.html", displayed_restaurant = restaurant_to_display)
+        return render_template("display_restaurant.html", displayed_restaurant = restaurant_to_display,
+                               position = index + 1, total = len(suggestions))
     
     except Exception:
         return show_error()
@@ -433,10 +457,12 @@ def process_response():
 
                 restaurant.append(suggestions[x][0].get("address", ""))     #Not in the database, so it comes from the session
 
+                restaurant.append(suggestions[x][0].get("hours_known", True))
+
                 full_summary.append(restaurant)
                 
             keys = ["name", "dine_in", "take_out", "vegan", "price", "cuisine", 
-                "rating", "rating_count", "open", "drive", "accept", "accept_prob", "address"]
+                "rating", "rating_count", "open", "drive", "accept", "accept_prob", "address", "hours_known"]
 
             #Convert to dictionary
             suggested_restaurant = [dict(zip(keys, place)) for place in full_summary]
@@ -481,7 +507,7 @@ def statistics():
             appear = info[2]
             accept = info[3]
 
-            ratio = round((accept/appear)*100, 2)            
+            ratio = round((accept/appear)*100)
             if appear > 3:
                 highest_acceptance.append([cuisine, ratio])
             highest_appearance.append([cuisine, appear])
@@ -489,8 +515,9 @@ def statistics():
         highest_appearance.sort(key = lambda c: c[1], reverse=True)
         highest_acceptance.sort(key = lambda c:c[1], reverse=True)
 
-        frontend_data["highest_appearance"] = highest_appearance[:10]       #Cuisine user seen the most
-        frontend_data["highest_acceptance"] = highest_acceptance[:10]       #Cuisine user likes the most (with ratio)
+        frontend_data["highest_appearance"] = highest_appearance[:5]       #Cuisine user seen the most
+        frontend_data["highest_acceptance"] = highest_acceptance[:5]       #Cuisine user likes the most (with ratio)
+        frontend_data["taste"] = taste_facts(data_functions.join_interaction_restaurant(connection, session["user_id"]))
         frontend_data["all_cuisine_len"] = len(all_cuisines)        #Number of cuisines users have seen
         frontend_data["all_interaction_len"] = len(all_interactions)        #Number of restaurants interacted with
 

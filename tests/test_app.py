@@ -9,6 +9,7 @@ from api import api_function
 from data import data_functions, user_data
 from ML import ml_model
 from app import create_app, limiter
+from app.routes.submission import taste_facts
 
 
 def count(db, table):
@@ -350,6 +351,75 @@ def test_cards_show_the_address_and_vegetarian_label(user, google):
     for page in (card, summary):
         assert "0 Main St, Alhambra, CA" in page
         assert "Vegetarian options available" in page
+
+
+def test_card_shows_progress_and_status(user, google):
+    google.restaurants = 3
+    search(user)
+
+    first = user.get("/show_restaurant").text
+    assert "1 of 3" in first
+    assert "Hours unknown" in first     # The fake Google sends no opening hours
+    assert "Currently Closed" not in first
+    assert "10 min" in first
+
+    with user.client.session_transaction() as session:
+        place_id = session["suggestions"][0][0]["id"]
+    user.post("/process_response", token_page="/show_restaurant", place_id=place_id, response="1")
+    assert "2 of 3" in user.get("/show_restaurant").text
+
+
+def test_summary_does_not_call_unknown_hours_closed(user, google):
+    google.restaurants = 1
+    search(user)
+
+    summary = rate_all_suggestions(user).text
+
+    assert "Hours unknown" in summary
+    assert "Currently closed" not in summary
+
+
+def test_card_handles_a_missing_rating_and_price(user, google):
+    google.restaurants = 1
+    search(user)
+    with user.client.session_transaction() as session:
+        suggestions = session["suggestions"]
+        suggestions[0][0].update(rating=0, rating_count=0, price_level=0)
+        session["suggestions"] = suggestions
+
+    card = user.get("/show_restaurant").text
+    assert "No ratings yet" in card
+    assert "Price unknown" in card
+
+
+def test_statistics_page_shows_taste_facts(user, db):
+    add_ratings(db, [1, 1, 1, 0])
+
+    page = user.get("/statistics").text
+
+    assert "75%" in page
+    assert "<strong>Thai</strong> Most tried cuisine" in page
+    assert "<strong>$$</strong> Usual price" in page
+    assert "<strong>10 min</strong> Average drive" in page
+
+
+def test_statistics_page_works_when_every_answer_is_pass(user, db):
+    add_ratings(db, [0, 0])
+
+    page = user.get("/statistics")
+
+    assert page.status_code == 200
+    assert "<strong>–</strong> Most tried cuisine" in page.text
+    assert "Keep rating" in page.text       # Only 2 ratings, so no acceptance rate yet
+
+
+def test_taste_facts_skip_passes_and_missing_details():
+    # dine-in, takeout, vegetarian, price, cuisine, rating, reviews, open, drive time, answer
+    rows = [(1, 1, 0, 4, "thai_restaurant", 4.0, 10, 1, 600, 1),
+            (1, 1, 0, 0, "restaurant", 0, 0, 0, 1200, 1),
+            (1, 1, 0, 1, "sushi_restaurant", 5.0, 10, 1, 6000, 0)]
+
+    assert taste_facts(rows) == {"try_rate": 67, "cuisine": "Thai", "price": "$", "drive": 15, "rating": 4.0}
 
 
 def test_each_address_stays_with_its_own_restaurant(user, google):

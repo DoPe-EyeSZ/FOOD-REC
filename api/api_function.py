@@ -51,7 +51,9 @@ def extract_api_data(data):
 
             vegan = 1 if place.get("servesVegetarianFood", False) else 0
 
-            open = 1 if place.get("currentOpeningHours", {}).get("openNow", False) else 0
+            open_now = place.get("currentOpeningHours", {}).get("openNow")      #None when Google has no hours
+
+            open = 1 if open_now else 0     #The model only knows open or not, so unknown still counts as 0
 
             cuisine = place.get("primaryType", "restaurant") 
 
@@ -67,7 +69,8 @@ def extract_api_data(data):
                          "vegan": vegan,
                          "is_open": open,
                          "cuisine": cuisine,
-                         "address": address}
+                         "address": address,
+                         "hours_known": open_now is not None}     #Only for the page; the model never sees it
             
             info.append(restaurant)
             

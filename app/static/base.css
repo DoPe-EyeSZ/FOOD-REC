@@ -113,6 +113,53 @@ input {
     text-decoration: underline;
 }
 
+/* Login page: says what the app does, above the form */
+.login-intro {
+    max-width: 820px;
+    margin: 50px auto 30px;
+    padding: 0 20px;
+    text-align: center;
+    color: var(--muted);
+}
+
+.login-tagline {
+    margin: 0 0 12px;
+    font-size: 34px;
+    line-height: 1.2;
+}
+
+.login-container {
+    margin-top: 0;
+    margin-bottom: 50px;
+}
+
+.login-container .signup-title {
+    margin-top: 0;
+}
+
+.login-signup {
+    margin-top: 25px;
+    padding-top: 5px;
+    border-top: 1px solid var(--border);
+    text-align: center;
+    color: var(--muted);
+}
+
+/* Outlined button, for the second choice on a page */
+.btn-secondary {
+    display: block;
+    padding: 12px;
+    border: 1px solid var(--forest);
+    border-radius: 4px;
+    color: var(--forest);
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.btn-secondary:hover {
+    background-color: var(--sage-light);
+}
+
 /* Navigation Bar */
 .navbar {
     display: flex;
@@ -251,9 +298,9 @@ input {
 
 /* Restaurant Display Card */
 .restaurant-card {
-    max-width: 600px;
-    margin: 40px auto;
-    padding: 30px;
+    max-width: 800px;
+    margin: 50px auto;
+    padding: 40px;
     border: 1px solid var(--border);
     border-radius: 8px;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
@@ -262,14 +309,15 @@ input {
 
 .restaurant-name {
     text-align: center;
-    margin-bottom: 25px;
+    margin: 0 0 14px;
     color: var(--forest);
-    font-size: 28px;
+    font-size: 38px;
+    overflow-wrap: break-word;
 }
 
 .restaurant-address {
     text-align: center;
-    margin: -15px 0 25px;
+    margin: 0 0 28px;
     color: var(--muted);
 }
 
@@ -277,15 +325,6 @@ input {
 .summary-card .restaurant-address {
     text-align: left;
     margin: 0 0 15px;
-}
-
-.restaurant-details {
-    margin-bottom: 30px;
-}
-
-.restaurant-details p {
-    margin-bottom: 10px;
-    line-height: 1.6;
 }
 
 .options-list {
@@ -306,16 +345,122 @@ input {
     font-weight: 600;
 }
 
+/* Top of the rating card: progress on the left, open or closed on the right */
+.card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.card-progress {
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.status-badge {
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.status-badge-open {
+    background-color: #d4edda;
+    color: #155724;
+}
+
+.status-badge-closed {
+    background-color: #f8d7da;
+    color: #721c24;
+}
+
+.status-badge-unknown {
+    background-color: #e9e7df;
+    color: var(--muted);
+}
+
+.status-unknown {
+    color: var(--muted);
+    font-weight: 600;
+}
+
+/* Solid label, so the cuisine is the first thing noticed after the name */
+.card-cuisine {
+    width: fit-content;
+    margin: 0 auto 14px;
+    padding: 8px 18px;
+    border-radius: 20px;
+    background-color: var(--forest);
+    color: white;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+/* Rating, price and drive time: three equal boxes */
+.card-facts,
+.card-tags {
+    margin: 0 0 24px;
+    padding: 0;
+    list-style: none;
+}
+
+.card-facts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+}
+
+.card-facts li {
+    padding: 18px 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    text-align: center;
+    color: var(--muted);
+}
+
+.card-facts strong {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--forest);
+    font-size: 26px;
+}
+
+.card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+.card-tags li {
+    padding: 5px 12px;
+    border-radius: 20px;
+    background-color: var(--sage-light);
+    color: var(--forest);
+    font-size: 15px;
+}
+
 /* Action Buttons */
 .action-buttons {
     display: flex;
     gap: 15px;
-    justify-content: center;
     margin-top: 30px;
 }
 
+/* Try and Pass share the full width */
+.action-buttons form {
+    flex: 1;
+}
+
+.btn-accept,
+.btn-reject {
+    width: 100%;
+    min-height: 56px;
+}
+
 .btn-accept {
-    padding: 12px 40px;
+    padding: 12px;
     background-color: var(--terracotta);
     color: white;
     border: none;
@@ -330,7 +475,7 @@ input {
 }
 
 .btn-reject {
-    padding: 12px 40px;
+    padding: 12px;
     background-color: white;
     color: var(--forest);
     border: 1px solid var(--forest);
@@ -462,7 +607,7 @@ input {
 /* Statistics Page */
 .stats-container {
     max-width: 1200px;
-    margin: 40px auto;
+    margin: 20px auto;
     padding: 0 20px;
 }
 
@@ -476,21 +621,15 @@ input {
 
 .stats-title {
     text-align: center;
-    margin-bottom: 40px;
-    font-size: 32px;
+    margin: 0 0 16px;
+    font-size: 30px;
     color: var(--forest);
 }
 
 .stats-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 20px;
-}
-
-.stats-column {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
+    gap: 14px;
 }
 
 @media (max-width: 900px) {
@@ -503,29 +642,30 @@ input {
     background-color: white;
     border: 1px solid var(--border);
     border-radius: 8px;
-    padding: 25px;
+    padding: 16px 20px;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 .stats-section-title {
-    font-size: 22px;
-    margin-bottom: 20px;
+    font-size: 20px;
+    margin: 0 0 8px;
     color: var(--forest);
     border-bottom: 2px solid var(--sage);
-    padding-bottom: 10px;
+    padding-bottom: 6px;
 }
 
 .stats-list {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 6px;
 }
 
 .stats-item {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 12px 15px;
+    gap: 10px;
+    padding: 6px 12px;
     background-color: var(--sage-light);
     border-radius: 4px;
     border-left: 4px solid var(--sage);
@@ -539,32 +679,55 @@ input {
 .stats-value {
     font-weight: 600;
     color: var(--forest);
-    font-size: 18px;
+    font-size: 16px;
+    white-space: nowrap;
 }
 
-.stats-percentage {
-    color: var(--forest);
+.stats-waiting {
+    margin: 20px 0;
+    text-align: center;
+    color: var(--muted);
+}
+
+.taste-facts li {
+    padding: 10px 8px;
+}
+
+.taste-facts strong {
+    margin-bottom: 0;
+    font-size: 22px;
+}
+
+.stats-taste {
+    margin-bottom: 14px;
+}
+
+.taste-facts {
+    grid-template-columns: repeat(4, 1fr);
+    margin-bottom: 0;
 }
 
 /* Overview boxes */
 .stats-overview {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 15px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-bottom: 14px;
 }
 
 .stats-box {
     text-align: center;
-    padding: 30px 20px;
+    padding: 12px;
     background: var(--forest);
     border-radius: 8px;
     color: white;
 }
 
 .stats-box-value {
-    font-size: 48px;
+    font-size: 32px;
+    line-height: 1.2;
     font-weight: bold;
-    margin-bottom: 10px;
+    margin-bottom: 2px;
 }
 
 .stats-box-label {
@@ -577,32 +740,56 @@ input {
     font-size: 14px;
     color: var(--muted);
     font-style: italic;
-    margin-bottom: 15px;
-    padding: 10px;
-    background-color: var(--sage-light);
-    border-radius: 4px;
+    margin: 0 0 10px;
 }
 
 /* Find Restaurants Page */
-.find-restaurants-container {
-    max-width: 700px;
-    margin: 100px auto;
-    padding: 40px;
+.search-page {
+    max-width: 1100px;
+    margin: 50px auto;
+    padding: 0 20px;
+}
+
+.search-title {
+    margin: 0 0 30px;
+    text-align: center;
+    font-size: 34px;
+}
+
+/* Two equal columns, both as tall as the taller one */
+.search-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+}
+
+.search-panel {
+    padding: 32px;
     border: 1px solid var(--border);
     border-radius: 8px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
     background-color: white;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.search-panel h2 {
+    margin: 0 0 20px;
+}
+
+/* One column when two would be too narrow */
+@media (max-width: 800px) {
+    .search-columns {
+        grid-template-columns: 1fr;
+    }
 }
 
 /* How It Works Box */
 .how-it-works-box {
     background: var(--forest);
     color: white;
-    padding: 25px;
+    padding: 32px;
     border-radius: 8px;
-    margin-bottom: 25px;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    font-size: 16px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    font-size: 17px;
 }
 
 .how-it-works-title {
@@ -708,10 +895,37 @@ input {
 
     /* Boxes: less empty space around and inside */
     .signup-container,
-    .find-restaurants-container,
     .restaurant-card {
         margin: 12px;
         padding: 16px;
+    }
+
+    .search-page {
+        margin: 16px auto;
+        padding: 0 12px;
+    }
+
+    .search-title {
+        margin-bottom: 16px;
+        font-size: 24px;
+    }
+
+    .search-columns {
+        gap: 12px;
+    }
+
+    .search-panel,
+    .how-it-works-box {
+        padding: 16px;
+    }
+
+    .login-intro {
+        margin: 20px auto 16px;
+        padding: 0 16px;
+    }
+
+    .login-tagline {
+        font-size: 24px;
     }
 
     .preferences-container,
@@ -759,33 +973,35 @@ input {
         padding: 8px;
     }
 
-    /* Rating card: Try and Pass share the full width */
+    /* Rating card */
     .restaurant-card .restaurant-address {
-        margin: -8px 0 16px;
+        margin: 0 0 16px;
     }
 
-    .restaurant-details p {
-        margin: 0 0 8px;
+    .card-cuisine {
+        font-size: 16px;
     }
 
-    .restaurant-details,
+    .card-top {
+        margin-bottom: 12px;
+    }
+
+    .card-facts {
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+    .card-facts li {
+        padding: 12px 4px;
+        font-size: 14px;
+    }
+
+    .card-facts strong {
+        font-size: 20px;
+    }
+
     .action-buttons {
-        margin: 0;
-    }
-
-    .action-buttons {
-        margin-top: 16px;
-    }
-
-    .action-buttons form {
-        flex: 1;
-    }
-
-    .btn-accept,
-    .btn-reject {
-        width: 100%;
-        min-height: 52px;
-        padding: 12px;
+        margin: 16px 0 0;
     }
 
     /* Summary: one card per row */
@@ -797,11 +1013,25 @@ input {
         padding: 16px;
     }
 
+    .stats-overview {
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+
     .stats-box {
-        padding: 16px 8px;
+        padding: 12px 6px;
+    }
+
+    .stats-box-label {
+        font-size: 13px;
+    }
+
+    .taste-facts {
+        grid-template-columns: repeat(2, 1fr);
+        margin-bottom: 0;
     }
 
     .stats-box-value {
-        font-size: 36px;
+        font-size: 28px;
     }
 }

@@ -29,7 +29,9 @@ Summary
                 </ul>
                 
                 <p><strong>Status:</strong> 
-                    {% if restaurant["open"] == 1 %}
+                    {% if not restaurant["hours_known"] %}
+                        <span class="status-unknown">Hours unknown</span>
+                    {% elif restaurant["open"] == 1 %}
                         <span class="status-open">Currently open</span>
                     {% else %}
                         <span class="status-closed">Currently closed</span>

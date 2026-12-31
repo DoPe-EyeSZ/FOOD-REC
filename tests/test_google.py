@@ -24,6 +24,23 @@ def test_missing_address_does_not_break_the_search(google):
     assert api_function.extract_api_data(data)[0]["address"] == ""
 
 
+@pytest.mark.parametrize("hours, is_open, known", [
+    ({"openNow": True}, 1, True),
+    ({"openNow": False}, 0, True),
+    (None, 0, False),       # Google sent no hours. The model still gets 0, the same as before
+])
+def test_missing_hours_are_not_reported_as_closed(google, hours, is_open, known):
+    google.restaurants = 1
+    data = google.data()
+    if hours is not None:
+        data["places"][0]["currentOpeningHours"] = hours
+
+    place = api_function.extract_api_data(data)[0]
+
+    assert place["is_open"] == is_open
+    assert place["hours_known"] == known
+
+
 def test_search_always_sets_a_timeout(google):
     search_restaurants(34.0, -118.0, 5)
 
