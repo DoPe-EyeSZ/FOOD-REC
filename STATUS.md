@@ -8,7 +8,7 @@
 
 ## Pick up here
 
-**Where things are (2026-12-31):** the site is live for $0 a month, about two days early. Signup, search and rating work on a phone, and all 80 tests pass. The front end changes are live, and the site has a new Dishcovery link. The old Render service is suspended. Phase 4 is finished except Docker, which is optional.
+**Where things are (2026-12-31):** the site is live for $0 a month, about two days early. Signup, search and rating work on a phone, and all 81 tests pass. The front end changes are live, and the site has a new Dishcovery link. The old Render service is suspended. Phase 4 is finished except Docker, which is optional.
 
 **Front end (merged into `master`)**
 1. [x] Claude: look through every page on desktop and phone sizes, and suggest changes
@@ -158,7 +158,8 @@ Merged into `master` on 2026-12-30, and live at the new link since 2026-12-31.
 - [x] **Rating card:** progress, open or closed at the top, and separate boxes for rating, price and drive time
 - [x] **Unknown hours:** the pages say "Hours unknown" instead of "Closed". The model's input did not change
 - [x] **Summary page:** the predicted chance of a Try and the user's answer are at the top of each card
-- [x] **Statistics page:** a cuisine chart with three views, a price chart, and fun facts such as a hidden gem. The math is in `app/user_stats.py`
+- [ ] **Statistics page wording and fun facts** (on the `fun-facts` branch, not merged yet): clearer wording, all four prices always shown, longest streak and most reviewed place instead of signup choices, and Risk taker (the least reviewed Try) instead of Hidden gem
+- [x] **Statistics page:** a cuisine chart with three views, a price chart, and fun facts. The math is in `app/user_stats.py`
 
 **Done when:** the changes are on the live site and work on a phone.
 
