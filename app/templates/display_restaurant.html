@@ -4,30 +4,41 @@
 
 {% block content %}
 <div class="restaurant-card">
+    <div class="card-top">
+        <span class="card-progress">{{ position }} of {{ total }}</span>
+        {% if not displayed_restaurant.get("hours_known", True) %}
+            <span class="status-badge status-badge-unknown">Hours unknown</span>
+        {% elif displayed_restaurant["is_open"] == 1 %}
+            <span class="status-badge status-badge-open">Currently Open</span>
+        {% else %}
+            <span class="status-badge status-badge-closed">Currently Closed</span>
+        {% endif %}
+    </div>
+
     <h1 class="restaurant-name">{{ displayed_restaurant["name"] }}</h1>
+    <p class="card-cuisine">{{ displayed_restaurant["cuisine"] }}</p>
     {% if displayed_restaurant["address"] %}<p class="restaurant-address">{{ displayed_restaurant["address"] }}</p>{% endif %}
 
-    <div class="restaurant-details">
-        <p><strong>Cuisine:</strong> {{ displayed_restaurant["cuisine"].title() }}</p>
-        <p><strong>Rating:</strong> {{ displayed_restaurant["rating"] }} stars ({{ displayed_restaurant["rating_count"] }} reviews)</p>
-        <p><strong>Price Level:</strong> {{ displayed_restaurant["price_level"] }}</p>
-        <p><strong>Drive Time:</strong> {{ (displayed_restaurant["drive_time"] / 60) | round(1) }} minutes</p>
+    {# Google leaves out the rating or price for some places #}
+    <ul class="card-facts">
+        {% if displayed_restaurant["rating"] %}
+        <li><strong>★ {{ displayed_restaurant["rating"] }}</strong> {{ displayed_restaurant["rating_count"] }} reviews</li>
+        {% else %}
+        <li><strong>–</strong> No ratings yet</li>
+        {% endif %}
+        {% if displayed_restaurant["price_level"] == "N/A" %}
+        <li><strong>–</strong> Price unknown</li>
+        {% else %}
+        <li><strong>{{ displayed_restaurant["price_level"] }}</strong> Price</li>
+        {% endif %}
+        <li><strong>{{ [(displayed_restaurant["drive_time"] / 60) | round | int, 1] | max }} min</strong> Drive</li>
+    </ul>
 
-        <p><strong>Available Options:</strong></p>
-        <ul class="options-list">
-            {% if displayed_restaurant["dineIn"] == 1 %}<li>Offers dine-in</li>{% endif %}
-            {% if displayed_restaurant["takeout"] == 1 %}<li>Offers takeout</li>{% endif %}
-            {% if displayed_restaurant["vegan"] == 1 %}<li>Vegetarian options available</li>{% endif %}
-        </ul>
-
-        <p><strong>Status:</strong> 
-            {% if displayed_restaurant["is_open"] == 1 %}
-                <span class="status-open">Currently Open</span>
-            {% else %}
-                <span class="status-closed">Currently Closed</span>
-            {% endif %}
-        </p>
-    </div>
+    <ul class="card-tags">
+        {% if displayed_restaurant["dineIn"] == 1 %}<li>Dine-in</li>{% endif %}
+        {% if displayed_restaurant["takeout"] == 1 %}<li>Takeout</li>{% endif %}
+        {% if displayed_restaurant["vegan"] == 1 %}<li>Vegetarian options available</li>{% endif %}
+    </ul>
 
     <div class="action-buttons">
         <form action="{{ url_for('submission.process_response') }}" method="POST" style="display:inline;">

@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}{% endblock %}</title>
+    <title>{% block title %}{% endblock %} | Dishcovery</title>
 
     <link rel="stylesheet" href="{{ url_for('static', filename='base.css') }}">
 </head>
@@ -12,9 +12,7 @@
 <body>
 
     <nav class="navbar">
-        <div class="nav-left">
-            <!-- Empty to push links to the right -->
-        </div>
+        <a href="{{ url_for('submission.login') }}" class="nav-brand">Dishcovery</a>
         <div class="nav-right">
             <a href="{{url_for('submission.signup')}}" class="nav-link">Sign up</a>
             <a href="{{url_for('submission.login')}}" class="nav-link">Login</a>

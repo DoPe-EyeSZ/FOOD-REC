@@ -15,6 +15,7 @@ from flask_wtf.csrf import CSRFError
 import psycopg2
 
 from app import limiter
+from app.user_stats import PRICE_LABELS, all_stats
 
 #Loading api keys
 from dotenv import load_dotenv
@@ -25,7 +26,6 @@ submission = Blueprint("submission", __name__, template_folder="templates")
 
 COLD_START_RATINGS = 20     #Suggestions follow the setup form until a user has this many ratings
 MAX_DISTANCE_MILES = 30
-PRICE_LABELS = {5: "Free", 4: "$", 3: "$$", 2: "$$$", 1: "$$$$"}
 
 
 #Logs the full error for us; the user only sees a safe message. Call from an except block
@@ -325,7 +325,7 @@ def user_submission():
         
 
     except PlacesAPIError:
-        return show_error("We couldn't get restaurants from Google right now. Please try again in a minute.", 502)
+        return show_error("We couldn't get restaurants right now. Please try again in a minute.", 502)
 
     except Exception:
         return show_error()
@@ -355,7 +355,8 @@ def show_restaurant():
         restaurant_to_display["cuisine"] = restaurant_to_display["cuisine"].replace("_", " ").title()   #Add proper format
         restaurant_to_display["price_level"] = PRICE_LABELS.get(restaurant_to_display["price_level"], "N/A")    #Add $ signs
         
-        return render_template("display_restaurant.html", displayed_restaurant = restaurant_to_display)
+        return render_template("display_restaurant.html", displayed_restaurant = restaurant_to_display,
+                               position = index + 1, total = len(suggestions))
     
     except Exception:
         return show_error()
@@ -433,10 +434,12 @@ def process_response():
 
                 restaurant.append(suggestions[x][0].get("address", ""))     #Not in the database, so it comes from the session
 
+                restaurant.append(suggestions[x][0].get("hours_known", True))
+
                 full_summary.append(restaurant)
                 
             keys = ["name", "dine_in", "take_out", "vegan", "price", "cuisine", 
-                "rating", "rating_count", "open", "drive", "accept", "accept_prob", "address"]
+                "rating", "rating_count", "open", "drive", "accept", "accept_prob", "address", "hours_known"]
 
             #Convert to dictionary
             suggested_restaurant = [dict(zip(keys, place)) for place in full_summary]
@@ -468,34 +471,11 @@ def statistics():
         if not setup_done(connection):
             return redirect(url_for("submission.preferences"))
 
-        frontend_data = {}
-
+        rows = data_functions.fetch_rating_history(connection, session["user_id"])
         all_cuisines = cuisine_data.fetch_all_cuisine(connection, session["user_id"])
-        all_interactions = interact_data.fetch_user_interactions(connection, session["user_id"])
+        user_preferences = preference_data.fetch_preferences(connection, session["user_id"])
 
-        highest_appearance = []
-        highest_acceptance = []
-
-        for info in all_cuisines:
-            cuisine = info[1].replace("_", " ").title()
-            appear = info[2]
-            accept = info[3]
-
-            ratio = round((accept/appear)*100, 2)            
-            if appear > 3:
-                highest_acceptance.append([cuisine, ratio])
-            highest_appearance.append([cuisine, appear])
-
-        highest_appearance.sort(key = lambda c: c[1], reverse=True)
-        highest_acceptance.sort(key = lambda c:c[1], reverse=True)
-
-        frontend_data["highest_appearance"] = highest_appearance[:10]       #Cuisine user seen the most
-        frontend_data["highest_acceptance"] = highest_acceptance[:10]       #Cuisine user likes the most (with ratio)
-        frontend_data["all_cuisine_len"] = len(all_cuisines)        #Number of cuisines users have seen
-        frontend_data["all_interaction_len"] = len(all_interactions)        #Number of restaurants interacted with
-
-        
-        return render_template("stats.html", frontend_data = frontend_data)
+        return render_template("stats.html", stats = all_stats(rows, all_cuisines, user_preferences))
     
     except Exception:
         return show_error()

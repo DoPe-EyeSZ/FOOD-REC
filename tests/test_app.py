@@ -276,14 +276,16 @@ def test_model_takes_over_after_20_ratings(user, db):
 
         summary = rate_all_suggestions(user)
         assert summary.status_code == 200
-        assert "% chance" not in summary.text       # No prediction without a model
+        assert "chance you'd say Try" not in summary.text       # No prediction without a model
         assert count(db, "user_interactions") == ratings_so_far
 
     user.get("/user_submission")
     assert count(db, "user_models") == 1
 
     search(user)
-    assert "% chance" in rate_all_suggestions(user).text
+    summary = rate_all_suggestions(user).text
+    assert "chance you'd say Try" in summary
+    assert "You said Try" in summary and "You said Pass" in summary
 
 
 def test_training_and_suggestions_both_use_the_form(user, db, monkeypatch):
@@ -321,7 +323,7 @@ def test_google_failure_shows_a_helpful_page(user, google):
     response = search(user)
 
     assert response.status_code == 502
-    assert "get restaurants from Google right now" in response.text
+    assert "get restaurants right now" in response.text
 
 
 def test_area_with_no_restaurants_suggests_a_larger_distance(user, google):
@@ -350,6 +352,79 @@ def test_cards_show_the_address_and_vegetarian_label(user, google):
     for page in (card, summary):
         assert "0 Main St, Alhambra, CA" in page
         assert "Vegetarian options available" in page
+
+
+def test_card_shows_progress_and_status(user, google):
+    google.restaurants = 3
+    search(user)
+
+    first = user.get("/show_restaurant").text
+    assert "1 of 3" in first
+    assert "Hours unknown" in first     # The fake Google sends no opening hours
+    assert "Currently Closed" not in first
+    assert "10 min" in first
+
+    with user.client.session_transaction() as session:
+        place_id = session["suggestions"][0][0]["id"]
+    user.post("/process_response", token_page="/show_restaurant", place_id=place_id, response="1")
+    assert "2 of 3" in user.get("/show_restaurant").text
+
+
+def test_summary_does_not_call_unknown_hours_closed(user, google):
+    google.restaurants = 1
+    search(user)
+
+    summary = rate_all_suggestions(user).text
+
+    assert "Hours unknown" in summary
+    assert "Currently closed" not in summary
+
+
+def test_card_handles_a_missing_rating_and_price(user, google):
+    google.restaurants = 1
+    search(user)
+    with user.client.session_transaction() as session:
+        suggestions = session["suggestions"]
+        suggestions[0][0].update(rating=0, rating_count=0, price_level=0)
+        session["suggestions"] = suggestions
+
+    card = user.get("/show_restaurant").text
+    assert "No ratings yet" in card
+    assert "Price unknown" in card
+
+
+def test_statistics_page_shows_taste_facts(user, db):
+    add_ratings(db, [1, 1, 1, 0])
+
+    page = user.get("/statistics").text
+
+    assert "75%" in page
+    assert "<strong>Thai</strong> Most tried cuisine" in page
+    assert "<strong>$$</strong> Usual price" in page
+    assert "<strong>10 min</strong> Average drive" in page
+
+
+def test_statistics_page_works_when_every_answer_is_pass(user, db):
+    add_ratings(db, [0, 0])
+
+    page = user.get("/statistics")
+
+    assert page.status_code == 200
+    assert "<strong>–</strong> Most tried cuisine" in page.text
+    assert "Keep rating" in page.text       # Only 2 ratings, so no acceptance rate yet
+
+
+def test_statistics_page_shows_the_chart_and_fun_facts(user, db):
+    add_ratings(db, [1, 1, 1, 0])       # 10 minutes away, 4.5 stars, 100 reviews
+
+    page = user.get("/statistics").text
+
+    assert "<strong>Old Place</strong> has ★ 4.5 but only 100 reviews" in page
+    assert "<strong>10 min</strong> for Old Place" in page
+    assert "You Pass on <strong>25%</strong>" in page
+    assert "(4 seen)" in page
+    assert "Signup choices" not in page       # Only Thai was seen, so there is nothing to compare
+    assert "Vegetarian options" not in page     # This user did not ask for them
 
 
 def test_each_address_stays_with_its_own_restaurant(user, google):
